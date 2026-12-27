@@ -9,10 +9,9 @@ Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh
 ├── AGENTS.md                        # Coding-agent rules
 ├── docs/CONTRIBUTING.md / _zh.md    # Task submission, CI, review, and attribution guide
 ├── docs/TASK_DESIGN.md / _zh.md     # 4-dimension task design & acceptance criteria
-├── CONTRIBUTORS.md                  # Public multi-track contributor ledger
 ├── registry.json                    # Frozen v0.1 baseline (122 tasks + tree hashes)
 ├── tasks/<task-id>/                 # Harbor 1.4 tasks (environment/, solution/, tests/, optional authoring/)
-├── scripts/                         # validate_tasks.py, stage_large_assets.py, update_contributors.py, check_stats.py
+├── scripts/                         # validate_tasks.py, stage_large_assets.py, check_stats.py
 ├── .agents/skills/vle-review-pr/    # Maintainer & reviewer PR audit runbook
 └── .github/                         # Workflows, reviewers.toml, PR & Issue templates
 ```

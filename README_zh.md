@@ -287,20 +287,20 @@ harbor run -p tasks/ -a oracle -n 4
 - **Paper 共同作者资格（满足任一路径）：**
   - **新任务贡献：** 累计 **`>= 3.0` 分（至少 3 道多样化独立原创任务）**——独立任务 `1.0` 分/道，同源变体 `0.25` 分/道且单数据源全局上限 `1.5` 分，多人合著按人数平分。
   - **领域专家与专项共建：** 如您具备深厚的学科领域知识，或希望系统性贡献某一 Domain / 专题方向的征题、审题或核心评测基建，欢迎通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 或下方社区渠道直接联系我们沟通深度合作与署名方式。
-- **截止时间后的持续贡献：** 2027 年 1 月 10 日 12:00 之后的有效贡献继续开放合入，计入 **GitHub（[CONTRIBUTORS.md](CONTRIBUTORS.md) / Release Notes / `CITATION.cff`）与公开 Blog 的 Contributor 名单**，不再纳入本次 Paper 署名。
+- **截止时间后的持续贡献：** 2027 年 1 月 10 日 12:00 之后的有效贡献继续开放合入，计入 **GitHub（README `Open-Source Contributors` / Release Notes / `CITATION.cff`）与公开 Blog 的 Contributor 名单**，不再纳入本次 Paper 署名。
 - **高质量收录生效：** 积分与论文署名仅面向本人参与设计提交、通过 `2 / 2` 审题合入 `main` 并最终纳入正式发布版本的高质量任务。
 
 ### 参与方式与规范文档
 
 - **提交新任务（`[Task]`）：** 遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与前沿模型未饱和、闭合 `Solvability Reason`、防作弊与严谨判分）；通过 `2 / 2` 审题后先合入 `v0.2` 预发布分支，经全量评测与终审筛选后统一合入 `main` 发布。
 - **修复现有任务（`[Fix]`）：** 不改冻结 `v0.1` 素材与真值的同类修复打包为单个 PR；涉及可解性、标定或重做的建议请通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 归入 `v0.2`。
-- **详细文档：** [提交流程、工程规范与完整署名细则](docs/CONTRIBUTING_zh.md)（[English](docs/CONTRIBUTING.md)） · [题目设计与验收标准](docs/TASK_DESIGN_zh.md)（[English](docs/TASK_DESIGN.md)） · [编程 Agent 规范](AGENTS.md) · [实时贡献者名录](CONTRIBUTORS.md)
+- **详细文档：** [提交流程、工程规范与完整署名细则](docs/CONTRIBUTING_zh.md)（[English](docs/CONTRIBUTING.md)） · [题目设计与验收标准](docs/TASK_DESIGN_zh.md)（[English](docs/TASK_DESIGN.md)） · [编程 Agent 规范](AGENTS.md)
 
 ## 作者与贡献者
 
 - **Project Leads：** [Tongxu Luo](https://github.com/tongxuluo)、[Jiaxi Bi](https://github.com/bijiaxihh)、[Rongsheng Wang](https://github.com/WangRongsheng)、[Ke Ji](https://github.com/1KE-JI)、[Fan Bu](https://github.com/ciwei6107563)、[Yihang Du](https://github.com/YihDu)
 - **Core Contributors (Alphabetized)：** Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou
-- **Open-Source Contributors：** To be added（GitHub 社区实时贡献名录见 [CONTRIBUTORS.md](CONTRIBUTORS.md)）。
+- **Open-Source Contributors：** [@2018cx](https://github.com/2018cx)、[@DjangoJungle](https://github.com/DjangoJungle)、[@jweihe](https://github.com/jweihe) _（随 PR 合入持续更新）_
 - **Corresponding Authors：** Xierui Song, David Tang, Benyou Wang
 
 ## 社区

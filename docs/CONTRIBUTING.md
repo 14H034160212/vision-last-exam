@@ -129,17 +129,17 @@ For new tasks, include a **positioning & novelty note** (`domain`, `capability`,
 
 To keep pre-merge review focused on task quality and avoid blocking PRs on author metadata, maintainers record attribution after merge:
 
-- **[`CONTRIBUTORS.md`](../CONTRIBUTORS.md):** Refreshed manually by maintainers after merge via `python3 scripts/update_contributors.py` from merged Git history and optional `[metadata]` fields (`author_name`, `author_github`, `author_organization`, `author_profile`), grouped into Project Leads, Core Contributors, Corresponding Authors, Domain Reviewers, Task Authors (separating released points from `v0.2`-staged tasks), and Auditors / Fixers / Infra. Contributors do not need to populate these fields before opening a PR; after merge, leave a note on the PR or submit a small follow-up if listing multiple co-authors (using TOML arrays such as `author_github = ["alice", "bob"]`) or institutional affiliations.
+- **README (`Open-Source Contributors`):** Updated by maintainers as PRs merge; contributors do not need to populate author metadata fields before opening a PR. After merge, leave a note on the PR if listing multiple co-authors (using TOML arrays such as `author_github = ["alice", "bob"]`) or institutional affiliations.
 - **[`CITATION.cff`](../CITATION.cff) and Release Notes:** Append-only updates at each official release.
 
 ### Paper Authorship Cutoff
 
 - **Submission deadline for paper authorship:** Complete PRs submitted before **January 10, 2027, 12:00 PM (Beijing Time / UTC+8)** that pass automated validation—and are subsequently merged into `main` through review and included in the official release as high-quality tasks—count toward paper authorship eligibility (placeholder drafts submitted before the deadline do not qualify).
-- **Post-cutoff contributions:** Valid contributions submitted after **January 10, 2027, 12:00 PM (UTC+8)** remain welcome and will be recognized on the **GitHub contributor ledger (`CONTRIBUTORS.md`, Release Notes, `CITATION.cff`) and public blog**, but will not be included in paper authorship.
+- **Post-cutoff contributions:** Valid contributions submitted after **January 10, 2027, 12:00 PM (UTC+8)** remain welcome and will be recognized on **GitHub (README `Open-Source Contributors`, Release Notes, `CITATION.cff`) and the public blog**, but will not be included in paper authorship.
 
 ### Recognition Tiers
 
-- **Tier 1 (Listed Contributor):** Merged `task-fix` or infra PRs, or `>= 1` new task shipped in an official release (`v0.2+`) -> listed in `CONTRIBUTORS.md`, Release Notes, public blog, and `CITATION.cff`.
+- **Tier 1 (Listed Contributor):** Merged `task-fix` or infra PRs, or `>= 1` new task shipped in an official release (`v0.2+`) -> listed under README `Open-Source Contributors`, Release Notes, public blog, and `CITATION.cff`.
 - **Tier 2 (Paper & Release Co-Author):** Meet any one path with qualifying submissions before the paper cutoff above (ordered by contribution; contributors may also opt for acknowledgments only):
   - **New tasks:** Reach **`>= 3.0` points (at least 3 diverse, independent tasks)**. Each independent, non-saturated task passing two-reviewer sign-off and shipping in an official release earns `1.0` point; additional variants from the same raw media, same dataset record, or same grading template earn `0.25` point each, capped globally at `1.5` points per source before co-author splits to ensure task diversity. Co-authored tasks split each task's points equally.
   - **Domain review:** Serve as an official Domain Reviewer and complete `>= 12` full task reviews and failure-trajectory checks.

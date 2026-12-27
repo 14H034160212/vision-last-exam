@@ -287,20 +287,20 @@ If you use Vision's Last Exam (VLE) in your research, please cite:
 - **Co-author eligibility (via any track):**
   - **New tasks:** Reach **`>= 3.0` points (at least 3 diverse, independent tasks)** — `1.0` pt per independent task, `0.25` pt per same-source variant capped globally at `1.5` pts per source, split equally for co-authored tasks.
   - **Domain experts & track contributors:** If you bring deep domain expertise or would like to systematically contribute to a specific domain, track, review effort, or core evaluation infrastructure, please reach out via [Issues](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) or our community channels below to discuss collaboration and authorship.
-- **Post-cutoff contributions:** Valid contributions submitted after **January 10, 2027, 12:00 PM (UTC+8)** remain welcome and are credited on **GitHub ([CONTRIBUTORS.md](CONTRIBUTORS.md), Release Notes, `CITATION.cff`) and the public blog**, without inclusion in paper authorship.
+- **Post-cutoff contributions:** Valid contributions submitted after **January 10, 2027, 12:00 PM (UTC+8)** remain welcome and are credited on **GitHub (README `Open-Source Contributors`, Release Notes, `CITATION.cff`) and the public blog**, without inclusion in paper authorship.
 - **Quality curation:** Points and paper co-authorship apply to high-quality tasks directly authored by the contributor, merged into `main` through `2 / 2` review, and included in the final official release.
 
 ### How to Participate & Full Guides
 
 - **New Tasks (`[Task]`):** Submit `1 PR = 1 Task` meeting the 4 design criteria (positioning & originality, beyond human limits & frontier-unsolved, closed `Solvability Reason`, anti-cheat & verifier rigor); approved new tasks merge into the `v0.2` pre-release branch first and promote into `main` upon release curation.
 - **Existing Task Fixes (`[Fix]`):** Batch same-class `v0.1.x` fixes into one PR without altering frozen `v0.1` media or ground truth; open an [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) for `v0.2` solvability or calibration proposals.
-- **Full documentation:** [Submission, Engineering & Attribution Guide](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh.md)) · [Task Design & Acceptance Criteria](docs/TASK_DESIGN.md) ([中文](docs/TASK_DESIGN_zh.md)) · [Coding Agent Rules](AGENTS.md) · [Live Contributor Ledger](CONTRIBUTORS.md)
+- **Full documentation:** [Submission, Engineering & Attribution Guide](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh.md)) · [Task Design & Acceptance Criteria](docs/TASK_DESIGN.md) ([中文](docs/TASK_DESIGN_zh.md)) · [Coding Agent Rules](AGENTS.md)
 
 ## Authors & Contributors
 
 - **Project Leads:** [Tongxu Luo](https://github.com/tongxuluo), [Jiaxi Bi](https://github.com/bijiaxihh), [Rongsheng Wang](https://github.com/WangRongsheng), [Ke Ji](https://github.com/1KE-JI), [Fan Bu](https://github.com/ciwei6107563), [Yihang Du](https://github.com/YihDu)
 - **Core Contributors (Alphabetized):** Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou
-- **Open-Source Contributors:** To be added (live GitHub ledger in [CONTRIBUTORS.md](CONTRIBUTORS.md)).
+- **Open-Source Contributors:** [@2018cx](https://github.com/2018cx), [@DjangoJungle](https://github.com/DjangoJungle), [@jweihe](https://github.com/jweihe) _(updated as PRs merge)_
 - **Corresponding Authors:** Xierui Song, David Tang, Benyou Wang
 
 ## Community
