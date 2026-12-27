@@ -2,7 +2,7 @@
 
 # Contributing to Vision's Last Exam (VLE)
 
-Thank you for contributing to **Vision's Last Exam (VLE)**. This guide covers submission mechanics, engineering checks, review flow, and attribution; for task design and acceptance criteria, see [docs/TASK_DESIGN.md](docs/TASK_DESIGN.md). Questions can be raised via [Issues](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose).
+Thank you for contributing to **Vision's Last Exam (VLE)**. This guide covers submission mechanics, engineering checks, review flow, and attribution; for task design and acceptance criteria, see [docs/TASK_DESIGN.md](TASK_DESIGN.md). Questions can be raised via [Issues](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose).
 
 ## General Principles
 
@@ -15,7 +15,7 @@ Thank you for contributing to **Vision's Last Exam (VLE)**. This guide covers su
 
 Contributors may open a Pull Request directly, or submit an Idea Issue beforehand for early scope confirmation. Before starting, please review `tasks/` and open PRs to avoid `<task-id>` collisions.
 
-### Task Design & Acceptance Summary (Full Guide & Examples: [docs/TASK_DESIGN.md](docs/TASK_DESIGN.md))
+### Task Design & Acceptance Summary (Full Guide & Examples: [docs/TASK_DESIGN.md](TASK_DESIGN.md))
 
 Once CI passes, reviewers evaluate new tasks across **4 criteria**. Verify all four before authoring:
 
@@ -26,7 +26,7 @@ Once CI passes, reviewers evaluate new tasks across **4 criteria**. Verify all f
 
 ### Directory Layout (Harbor 1.4)
 
-Follow the directory structure of the reference tasks in this repository (see [tasks/art-av-desync-001/](tasks/art-av-desync-001/) for audio-visual or [tasks/art-camera-revisit-001/](tasks/art-camera-revisit-001/) for silent video). Name the directory `tasks/<domain>-<slug>-<3-digits>/` using only these top-level entries:
+Follow the directory structure of the reference tasks in this repository (see [tasks/art-av-desync-001/](../tasks/art-av-desync-001/) for audio-visual or [tasks/art-camera-revisit-001/](../tasks/art-camera-revisit-001/) for silent video). Name the directory `tasks/<domain>-<slug>-<3-digits>/` using only these top-level entries:
 
 ```text
 tasks/<domain>-<slug>-<nnn>/
@@ -129,8 +129,8 @@ For new tasks, include a **positioning & novelty note** (`domain`, `capability`,
 
 To keep pre-merge review focused on task quality and avoid blocking PRs on author metadata, maintainers record attribution after merge:
 
-- **[`CONTRIBUTORS.md`](CONTRIBUTORS.md):** Refreshed manually by maintainers after merge via `python3 scripts/update_contributors.py` from merged Git history and optional `[metadata]` fields (`author_name`, `author_github`, `author_organization`, `author_profile`), grouped into Project Leads, Advisors, Domain Reviewers, Task Authors (separating released points from `main`-staged tasks), and Auditors / Fixers / Infra. Contributors do not need to populate these fields before opening a PR; after merge, leave a note on the PR or submit a small follow-up if listing multiple co-authors (using TOML arrays such as `author_github = ["alice", "bob"]`) or institutional affiliations.
-- **[`CITATION.cff`](CITATION.cff) and Release Notes:** Append-only updates at each official release.
+- **[`CONTRIBUTORS.md`](../CONTRIBUTORS.md):** Refreshed manually by maintainers after merge via `python3 scripts/update_contributors.py` from merged Git history and optional `[metadata]` fields (`author_name`, `author_github`, `author_organization`, `author_profile`), grouped into Project Leads, Core Contributors, Corresponding Authors, Domain Reviewers, Task Authors (separating released points from `main`-staged tasks), and Auditors / Fixers / Infra. Contributors do not need to populate these fields before opening a PR; after merge, leave a note on the PR or submit a small follow-up if listing multiple co-authors (using TOML arrays such as `author_github = ["alice", "bob"]`) or institutional affiliations.
+- **[`CITATION.cff`](../CITATION.cff) and Release Notes:** Append-only updates at each official release.
 
 ### Paper Authorship Cutoff
 

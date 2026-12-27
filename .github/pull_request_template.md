@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- Short summary of the task or fix. Link related Issues with `Fixes #<num>` or `Part of #<num>`. See CONTRIBUTING.md and docs/TASK_DESIGN.md. -->
+<!-- Short summary of the task or fix. Link related Issues with `Fixes #<num>` or `Part of #<num>`. See docs/CONTRIBUTING.md and docs/TASK_DESIGN.md. -->
 
 - **Type:** [ ] New Task (`1 PR = 1 Task`)  /  [ ] Task Fix (`task-fix`, batched by defect class)  /  [ ] Infra / Docs
 - **Task ID(s):** ``

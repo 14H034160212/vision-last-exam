@@ -35,7 +35,11 @@ DEFAULT_CORE_BLOCK = """<!-- BEGIN CORE TEAM -->
 
 _To be finalized prior to `v0.2` publication._
 
-## Advisors
+## Core Contributors (Alphabetized)
+
+_To be finalized prior to `v0.2` publication._
+
+## Corresponding Authors
 
 _To be finalized prior to `v0.2` publication._
 <!-- END CORE TEAM -->"""
@@ -382,7 +386,7 @@ def render_contributors_md() -> str:
     doc = [
         "# Vision's Last Exam — Contributors",
         "",
-        "Public attribution ledger across VLE's contribution tracks (Project Leads & Advisors, Domain Review, New Tasks, and Audits / Task Fixes / Infrastructure). Refreshed post-merge by maintainers via `python3 scripts/update_contributors.py`.",
+        "Public attribution ledger across VLE's contribution tracks (Project Leads, Core Contributors, Corresponding Authors, Domain Review, New Tasks, and Audits / Task Fixes / Infrastructure). Refreshed post-merge by maintainers via `python3 scripts/update_contributors.py`.",
         "",
         core_block,
         "",

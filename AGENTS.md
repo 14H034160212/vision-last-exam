@@ -1,13 +1,13 @@
 # Instructions for Coding Agents
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) ([中文](CONTRIBUTING_zh.md)) and [docs/TASK_DESIGN.md](docs/TASK_DESIGN.md) ([中文](docs/TASK_DESIGN_zh.md)) before making changes. Their rules apply to coding agents as well as human contributors.
+Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh.md)) and [docs/TASK_DESIGN.md](docs/TASK_DESIGN.md) ([中文](docs/TASK_DESIGN_zh.md)) before making changes. Their rules apply to coding agents as well as human contributors.
 
 ## Repository Layout
 
 ```text
 .
 ├── AGENTS.md                        # Coding-agent rules
-├── CONTRIBUTING.md / _zh.md         # Task submission, CI, review, and attribution guide
+├── docs/CONTRIBUTING.md / _zh.md    # Task submission, CI, review, and attribution guide
 ├── docs/TASK_DESIGN.md / _zh.md     # 4-dimension task design & acceptance criteria
 ├── CONTRIBUTORS.md                  # Public multi-track contributor ledger
 ├── registry.json                    # Frozen v0.1 baseline (122 tasks + tree hashes)

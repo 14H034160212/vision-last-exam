@@ -442,6 +442,15 @@ def upsert_sticky_overview(
     else:
         lines.append(f"| **Touched Tasks ({len(touched_tasks)})** | `{', '.join(touched_tasks)}` ⚠️ (1 PR = 1 Task required) |")
 
+    lines.extend(
+        [
+            "",
+            f"> **Reviewers:** Criteria in [`docs/TASK_DESIGN.md`](https://github.com/{repo}/blob/main/docs/TASK_DESIGN.md) "
+            f"([中文](https://github.com/{repo}/blob/main/docs/TASK_DESIGN_zh.md)) · "
+            f"Local agent skill: [`.agents/skills/vle-review-pr/SKILL.md`](https://github.com/{repo}/blob/main/.agents/skills/vle-review-pr/SKILL.md)",
+        ]
+    )
+
     body = "\n".join(lines) + "\n"
 
     comments = gh_api(f"repos/{repo}/issues/{pr_number}/comments?per_page=100", paginate=True) or []

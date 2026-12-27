@@ -1,17 +1,19 @@
 # Vision's Last Exam — Contributors
 
-Public attribution ledger across VLE's contribution tracks (Project Leads & Advisors, Domain Review, New Tasks, and Audits / Task Fixes / Infrastructure). Refreshed post-merge by maintainers via `python3 scripts/update_contributors.py`.
+Public attribution ledger across VLE's contribution tracks (Project Leads, Core Contributors, Corresponding Authors, Domain Review, New Tasks, and Audits / Task Fixes / Infrastructure). Refreshed post-merge by maintainers via `python3 scripts/update_contributors.py`.
 
 <!-- BEGIN CORE TEAM -->
 ## Project Leads
 
-[Tongxu Luo](https://github.com/tongxuluo)\*, [Jiaxi Bi](https://github.com/bijiaxihh)\*, [Rongsheng Wang](https://github.com/WangRongsheng)\*, [Ke Ji](https://github.com/1KE-JI)\*, Fan Bu\*, [Yihang Du](https://github.com/YihDu)\*
+[Tongxu Luo](https://github.com/tongxuluo), [Jiaxi Bi](https://github.com/bijiaxihh), [Rongsheng Wang](https://github.com/WangRongsheng), [Ke Ji](https://github.com/1KE-JI), [Fan Bu](https://github.com/ciwei6107563), [Yihang Du](https://github.com/YihDu)
 
-_\* Equal contribution._
+## Core Contributors (Alphabetized)
 
-## Advisors
+Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou
 
-Benyou Wang (CUHK-Shenzhen)
+## Corresponding Authors
+
+Xierui Song, David Tang, Benyou Wang
 <!-- END CORE TEAM -->
 
 ## Domain Reviewers

@@ -2,7 +2,7 @@
 
 # Contributing to Vision's Last Exam (VLE)
 
-感谢您关注并参与 **Vision's Last Exam (VLE)**。本文档说明提交流程、工程规范、审题机制与署名规则；题目设计与验收标准见 [docs/TASK_DESIGN_zh.md](docs/TASK_DESIGN_zh.md)。如有疑问，欢迎提交 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose)。
+感谢您关注并参与 **Vision's Last Exam (VLE)**。本文档说明提交流程、工程规范、审题机制与署名规则；题目设计与验收标准见 [docs/TASK_DESIGN_zh.md](TASK_DESIGN_zh.md)。如有疑问，欢迎提交 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose)。
 
 ## 基本准则
 
@@ -15,7 +15,7 @@
 
 可直接提交 Pull Request；如需提前确认选题方向与范围，亦可先提交 Idea Issue。提交前请先查阅 `tasks/` 目录及当前 Open PR，避免 `<task-id>` 命名冲突。
 
-### 题目设计与验收标准摘要（完整细则与案例见 [docs/TASK_DESIGN_zh.md](docs/TASK_DESIGN_zh.md)）
+### 题目设计与验收标准摘要（完整细则与案例见 [docs/TASK_DESIGN_zh.md](TASK_DESIGN_zh.md)）
 
 审题人将在 CI 通过后按 **4 个维度** 评估新任务，动手造题前请先确认满足以下核心要求：
 
@@ -26,7 +26,7 @@
 
 ### 目录结构（Harbor 1.4）
 
-请参照仓库现有示例任务组织目录（音视频任务见 [tasks/art-av-desync-001/](tasks/art-av-desync-001/)，静音视频任务见 [tasks/art-camera-revisit-001/](tasks/art-camera-revisit-001/)）。目录命名为 `tasks/<领域前缀>-<简短英文名>-<3位数字>/`，顶层仅允许包含以下条目：
+请参照仓库现有示例任务组织目录（音视频任务见 [tasks/art-av-desync-001/](../tasks/art-av-desync-001/)，静音视频任务见 [tasks/art-camera-revisit-001/](../tasks/art-camera-revisit-001/)）。目录命名为 `tasks/<领域前缀>-<简短英文名>-<3位数字>/`，顶层仅允许包含以下条目：
 
 ```text
 tasks/<domain>-<slug>-<nnn>/
@@ -129,8 +129,8 @@ harbor run -p tasks/<task-id> --agent nop        # 须稳定获得 0.0
 
 为减少署名信息对审题判断的干扰，并避免因署名字段阻塞 PR 合入，贡献者信息在 PR 合入后由维护者统一维护于仓库内：
 
-- **[`CONTRIBUTORS.md`](CONTRIBUTORS.md)：** 维护者在 PR 合入后执行 `python3 scripts/update_contributors.py`，基于 Git 合并历史及可选 `[metadata]` 字段（`author_name`、`author_github`、`author_organization`、`author_profile`）汇总生成，分设 Project Leads、Advisors、Domain Reviewers、Task Authors（区分已发版积分与 `main` 候选池）与 Auditors / Fixers / Infra 五类栏目。提交新题 PR 时无需填写上述字段；合入后如需登记多人合著（使用 TOML 数组，如 `author_github = ["alice", "bob"]`）或机构主页，在 PR 评论留言或提交补充更新即可。
-- **[`CITATION.cff`](CITATION.cff) 与 GitHub Release Notes：** 每次正式发版按只增不减原则追加达标贡献者并按贡献赛道致谢。
+- **[`CONTRIBUTORS.md`](../CONTRIBUTORS.md)：** 维护者在 PR 合入后执行 `python3 scripts/update_contributors.py`，基于 Git 合并历史及可选 `[metadata]` 字段（`author_name`、`author_github`、`author_organization`、`author_profile`）汇总生成，分设 Project Leads、Core Contributors、Corresponding Authors、Domain Reviewers、Task Authors（区分已发版积分与 `main` 候选池）与 Auditors / Fixers / Infra 等栏目。提交新题 PR 时无需填写上述字段；合入后如需登记多人合著（使用 TOML 数组，如 `author_github = ["alice", "bob"]`）或机构主页，在 PR 评论留言或提交补充更新即可。
+- **[`CITATION.cff`](../CITATION.cff) 与 GitHub Release Notes：** 每次正式发版按只增不减原则追加达标贡献者并按贡献赛道致谢。
 
 ### Paper 署名截止时间
 

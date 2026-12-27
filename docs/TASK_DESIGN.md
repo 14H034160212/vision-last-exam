@@ -2,7 +2,7 @@
 
 # VLE Task Design & Acceptance Criteria
 
-This document specifies the content and quality standards for new tasks (`[Task]`) and benchmark audits in **Vision's Last Exam (VLE)**. Once automated CI checks pass, reviewers evaluate submissions against these **4 criteria**. For repository layout, submission commands, and attribution rules, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+This document specifies the content and quality standards for new tasks (`[Task]`) and benchmark audits in **Vision's Last Exam (VLE)**. Once automated CI checks pass, reviewers evaluate submissions against these **4 criteria**. For repository layout, submission commands, and attribution rules, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

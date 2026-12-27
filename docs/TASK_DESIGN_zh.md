@@ -2,7 +2,7 @@
 
 # VLE 题目设计与验收标准
 
-本文档规定 **Vision's Last Exam (VLE)** 对新任务（`[Task]`）及现有任务审查的核心内容标准。自动化 CI 门禁通过后，审题人按以下 **4 个维度** 逐项评估。工程目录、提交流程与署名规则见 [CONTRIBUTING_zh.md](../CONTRIBUTING_zh.md)。
+本文档规定 **Vision's Last Exam (VLE)** 对新任务（`[Task]`）及现有任务审查的核心内容标准。自动化 CI 门禁通过后，审题人按以下 **4 个维度** 逐项评估。工程目录、提交流程与署名规则见 [CONTRIBUTING_zh.md](CONTRIBUTING_zh.md)。
 
 ---
 
