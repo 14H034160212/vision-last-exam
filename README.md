@@ -292,7 +292,7 @@ If you use Vision's Last Exam (VLE) in your research, please cite:
 
 ### How to Participate & Full Guides
 
-- **New Tasks (`[Task]`):** Submit `1 PR = 1 Task` meeting the 4 design criteria (positioning & originality, beyond human limits & frontier-unsolved, closed `Solvability Reason`, anti-cheat & verifier rigor).
+- **New Tasks (`[Task]`):** Submit `1 PR = 1 Task` meeting the 4 design criteria (positioning & originality, beyond human limits & frontier-unsolved, closed `Solvability Reason`, anti-cheat & verifier rigor); approved new tasks merge into the `v0.2` pre-release branch first and promote into `main` upon release curation.
 - **Existing Task Fixes (`[Fix]`):** Batch same-class `v0.1.x` fixes into one PR without altering frozen `v0.1` media or ground truth; open an [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) for `v0.2` solvability or calibration proposals.
 - **Full documentation:** [Submission, Engineering & Attribution Guide](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh.md)) · [Task Design & Acceptance Criteria](docs/TASK_DESIGN.md) ([中文](docs/TASK_DESIGN_zh.md)) · [Coding Agent Rules](AGENTS.md) · [Live Contributor Ledger](CONTRIBUTORS.md)
 

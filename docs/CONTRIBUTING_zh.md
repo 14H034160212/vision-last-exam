@@ -120,8 +120,8 @@ harbor run -p tasks/<task-id> --agent nop        # 须稳定获得 0.0
 ## 3. 审核与发版流程
 
 1. **自动化门禁：** PR 创建或更新后，工作流将自动标注 `new-task`、`task-fix` 或 `infra`，运行静态规范校验与 `harbor==0.31.0` `oracle`/`nop` 验证，并更新置顶状态概览卡（首次从 Fork 提交的 PR 需维护者在 GitHub Actions 页面批准后启动 CI；Draft PR 与纯 `infra` PR 不进入审题指派队列）。在自动化检查全部通过前，系统不会通知审题人。
-2. **双人审题（`2 / 2`）：** CI 通过后，PR 自动标记为 `waiting-on-reviewer`，系统依据 `.github/reviewers.toml` 按学科指派 2 位审题人。若作者推送新 commit，CI 将重新运行，旧提交上的审批不再计入最新 commit 的放行条件。当最新 commit 获得 2 位具备权限审题人的 Approve 后，状态转为 `ready-to-merge`，由维护者通过 `Squash and merge` 合入 `main`（含 `> 30 MiB` 媒体时同步合入对应的 HF Dataset PR）。
-3. **批次发版：** 合入 `main` 的新任务进入 `v0.2+` 候选池，按版本周期统一开展全量模型评测、更新 `registry.json` 并发布正式 GitHub Release。
+2. **双人审题（`2 / 2`）：** CI 通过后，PR 自动标记为 `waiting-on-reviewer`，系统依据 `.github/reviewers.toml` 按学科指派 2 位审题人。若作者推送新 commit，CI 将重新运行，旧提交上的审批不再计入最新 commit 的放行条件。当最新 commit 获得 2 位具备权限审题人的 Approve 后，状态转为 `ready-to-merge`：`task-fix` 修复通过 `Squash and merge` 合入 `main`；新任务 PR 由维护者合入 **`v0.2` 预发布分支**（含 `> 30 MiB` 媒体时同步合入对应的 HF Dataset PR），以保持 `main` 上的 `v0.1` 基线冻结可复现。
+3. **批次发版：** 合入 `v0.2` 预发布分支的新任务进入发版候选池，按版本周期统一开展全量前沿模型评测与质量终审筛选；最终入选的高质量任务连同更新后的 `registry.json` 统一合入 `main` 并发布正式 GitHub Release。
 
 ## 4. 公开署名与共同作者规则
 
@@ -129,7 +129,7 @@ harbor run -p tasks/<task-id> --agent nop        # 须稳定获得 0.0
 
 为减少署名信息对审题判断的干扰，并避免因署名字段阻塞 PR 合入，贡献者信息在 PR 合入后由维护者统一维护于仓库内：
 
-- **[`CONTRIBUTORS.md`](../CONTRIBUTORS.md)：** 维护者在 PR 合入后执行 `python3 scripts/update_contributors.py`，基于 Git 合并历史及可选 `[metadata]` 字段（`author_name`、`author_github`、`author_organization`、`author_profile`）汇总生成，分设 Project Leads、Core Contributors、Corresponding Authors、Domain Reviewers、Task Authors（区分已发版积分与 `main` 候选池）与 Auditors / Fixers / Infra 等栏目。提交新题 PR 时无需填写上述字段；合入后如需登记多人合著（使用 TOML 数组，如 `author_github = ["alice", "bob"]`）或机构主页，在 PR 评论留言或提交补充更新即可。
+- **[`CONTRIBUTORS.md`](../CONTRIBUTORS.md)：** 维护者在 PR 合入后执行 `python3 scripts/update_contributors.py`，基于 Git 合并历史及可选 `[metadata]` 字段（`author_name`、`author_github`、`author_organization`、`author_profile`）汇总生成，分设 Project Leads、Core Contributors、Corresponding Authors、Domain Reviewers、Task Authors（区分已发版积分与 `v0.2` 预发布候选池）与 Auditors / Fixers / Infra 等栏目。提交新题 PR 时无需填写上述字段；合入后如需登记多人合著（使用 TOML 数组，如 `author_github = ["alice", "bob"]`）或机构主页，在 PR 评论留言或提交补充更新即可。
 - **[`CITATION.cff`](../CITATION.cff) 与 GitHub Release Notes：** 每次正式发版按只增不减原则追加达标贡献者并按贡献赛道致谢。
 
 ### Paper 署名截止时间
@@ -148,7 +148,7 @@ harbor run -p tasks/<task-id> --agent nop        # 须稳定获得 0.0
 
 ### 生效前提与学术诚信要求
 
-- **高质量收录生效：** 为保障基准的学术质量与评测信度，积分与论文共同作者资格面向**由贡献者本人参与设计提交、通过审核合入 `main` 并最终收录进正式发布版本（Official Release）**的高质量任务。提交 PR、通过自动化校验或进入 `main` 候选池属于发版前筹备阶段；在正式发版前，团队会结合全量前沿模型评测表现、题目质量与领域均衡情况进行统一整理与精选，若任务在发版前被发现存在模型已饱和、真值偏差、评测捷径、质量未达发版标准或版权问题，可能会暂缓或移出该版本。
+- **高质量收录生效：** 为保障基准的学术质量与评测信度，积分与论文共同作者资格面向**由贡献者本人参与设计提交、通过审核合入 `main` 并最终收录进正式发布版本（Official Release）**的高质量任务。提交 PR、通过自动化校验或合入 `v0.2` 预发布分支属于发版前筹备阶段；在正式发版前，团队会结合全量前沿模型评测表现、题目质量与领域均衡情况进行统一整理与精选，若任务在发版前被发现存在模型已饱和、真值偏差、评测捷径、质量未达发版标准或版权问题，可能会暂缓或移出该版本。
 - **真实个人贡献：** 署名授予实际参与任务设计、实现与验证的贡献者本人（欢迎多人合作贡献，单题积分按合作人数平分）；不接受商业数据标注机构代写或买断。
 - **独占性：** 提交至 VLE 的任务（审核中及合入后）不得同时投递或收录至其他公开基准、数据集、RL 环境或商业训练集/题库。基于公开科学数据集设计的任务须明确说明与已有工作的差异。
 - **合入后配合：** Co-author 候选人在目标版本发布及论文截稿前须保持可联系状态，协助修复全量评测中暴露的边界问题并复核前沿模型在所属任务上的失败轨迹。长期失联导致无法维护的任务可能在发版前被移出。

@@ -292,7 +292,7 @@ harbor run -p tasks/ -a oracle -n 4
 
 ### 参与方式与规范文档
 
-- **提交新任务（`[Task]`）：** 遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与前沿模型未饱和、闭合 `Solvability Reason`、防作弊与严谨判分）。
+- **提交新任务（`[Task]`）：** 遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与前沿模型未饱和、闭合 `Solvability Reason`、防作弊与严谨判分）；通过 `2 / 2` 审题后先合入 `v0.2` 预发布分支，经全量评测与终审筛选后统一合入 `main` 发布。
 - **修复现有任务（`[Fix]`）：** 不改冻结 `v0.1` 素材与真值的同类修复打包为单个 PR；涉及可解性、标定或重做的建议请通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 归入 `v0.2`。
 - **详细文档：** [提交流程、工程规范与完整署名细则](docs/CONTRIBUTING_zh.md)（[English](docs/CONTRIBUTING.md)） · [题目设计与验收标准](docs/TASK_DESIGN_zh.md)（[English](docs/TASK_DESIGN.md)） · [编程 Agent 规范](AGENTS.md) · [实时贡献者名录](CONTRIBUTORS.md)
 
