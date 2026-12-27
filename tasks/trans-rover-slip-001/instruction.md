@@ -1,45 +1,58 @@
 Match the motion of a rover wheel to its instrument records.
 
-Each of 30 clips shows the same instrumented wheel driving through loose soil. The camera moves with the wheel carriage. The test rig logged carriage travel with a string potentiometer and wheel rotation with an inertial sensor. The instrument table and clips have been shuffled separately.
+Each of 30 clips shows the same instrumented wheel driving through loose soil. The camera moves with the carriage. The test rig logged carriage travel with a string potentiometer and wheel rotation with an inertial sensor. The records and clips have been shuffled separately.
 
-`/workspace/input.mp4` contains 360 frames. Clip 1 is frames 0 through 11, clip 2 is frames 12 through 23, and so on. Within each clip, number the frames 0 through 11. The clips all play at 6 fps, but they sample different intervals of two to five seconds. A clip's sample times can be irregular.
+`/workspace/input.mp4` contains 360 frames at 6 fps. Clip 1 is frames 0 through 11, clip 2 is frames 12 through 23, and so on. Within each clip, number the frames 0 through 11 in presentation order. The checkpoints span about two to five seconds per clip. Sampling was irregular. Some intermediate images are out of acquisition order. Keep them in the file's presentation order and allow signed motion.
 
-Each row below contains measurements for one clip relative to its local frame 0. The first three measurements are cumulative carriage travel in millimeters at local frames 4, 8 and 11. The last is cumulative wheel rotation in degrees at local frame 11.
+Each row gives cumulative travel (mm) at frames 4, 8 and 11, followed by rotation (degrees) at frame 11, all relative to frame 0. The table uses the UTC milliseconds displayed on the corresponding source images as its sampling convention. All four checkpoints in each clip advance on that clock. The playback rate does not determine elapsed test time.
 
 For these runs, use an effective wheel radius of 260 mm. Slip distance in millimeters is the difference between the distance implied by rolling and the actual carriage travel, `260 × rotation in radians − travel in mm`. The sensors have measurement noise, and soil close to the wheel can move. Several runs have similar total motion but different histories of slipping.
 
 | Record | Travel at 4 (mm) | Travel at 8 (mm) | Travel at 11 (mm) | Rotation at 11 (deg) |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 0.11 | 21.81 | 51.74 | 32.87 |
-| 2 | 11.11 | 15.69 | 15.28 | 33.10 |
-| 3 | 37.17 | 77.83 | 96.84 | 38.77 |
-| 4 | 67.22 | 98.75 | 99.14 | 41.70 |
-| 5 | 2.29 | 4.44 | 3.38 | 18.23 |
-| 6 | 23.50 | 78.71 | 122.76 | 42.37 |
-| 7 | 6.48 | 9.49 | 33.25 | 38.80 |
-| 8 | 17.47 | 38.90 | 68.61 | 36.86 |
-| 9 | 5.34 | 12.08 | 19.01 | 15.82 |
-| 10 | 15.88 | 55.08 | 92.24 | 42.70 |
-| 11 | 2.82 | 11.81 | 13.21 | 16.68 |
-| 12 | 5.21 | 15.79 | 38.71 | 38.95 |
-| 13 | 44.19 | 78.99 | 102.91 | 26.29 |
-| 14 | 31.95 | 60.59 | 79.58 | 27.95 |
-| 15 | 16.22 | 25.69 | 51.38 | 29.03 |
-| 16 | 1.33 | 6.94 | 10.31 | 29.59 |
-| 17 | 38.21 | 62.98 | 72.03 | 35.56 |
-| 18 | 42.74 | 51.73 | 54.02 | 35.68 |
-| 19 | 3.00 | 8.11 | 13.76 | 34.83 |
-| 20 | 51.59 | 123.66 | 160.91 | 37.92 |
-| 21 | 2.22 | 11.65 | 43.76 | 36.95 |
-| 22 | 9.17 | 12.99 | 14.06 | 27.24 |
-| 23 | 3.79 | 3.06 | 5.35 | 26.60 |
-| 24 | 4.10 | 29.00 | 57.64 | 37.54 |
-| 25 | 46.62 | 105.46 | 149.17 | 39.58 |
-| 26 | 17.85 | 35.66 | 64.85 | 19.53 |
-| 27 | 24.09 | 38.61 | 72.99 | 28.75 |
-| 28 | 18.11 | 36.75 | 51.36 | 18.21 |
-| 29 | 22.79 | 58.60 | 71.04 | 19.47 |
-| 30 | 5.11 | 9.17 | 9.93 | 32.70 |
+| 1 | 17.35 | 21.81 | 51.73 | 32.88 |
+| 2 | 11.11 | 15.70 | 15.28 | 33.11 |
+| 3 | 37.16 | 77.80 | 96.82 | 38.77 |
+| 4 | 67.21 | 98.75 | 99.14 | 41.70 |
+| 5 | 2.29 | 4.45 | 4.86 | 20.93 |
+| 6 | 23.49 | 78.72 | 152.56 | 48.44 |
+| 7 | 6.49 | 9.48 | 33.25 | 38.77 |
+| 8 | 12.77 | 34.19 | 75.94 | 37.54 |
+| 9 | 5.33 | 12.07 | 19.01 | 15.83 |
+| 10 | 15.88 | 55.08 | 92.23 | 42.70 |
+| 11 | 2.81 | 11.81 | 13.22 | 16.66 |
+| 12 | 5.24 | 15.81 | 38.74 | 38.93 |
+| 13 | 44.22 | 79.01 | 102.94 | 26.28 |
+| 14 | 31.96 | 60.60 | 79.60 | 27.91 |
+| 15 | 16.23 | 25.70 | 51.38 | 29.07 |
+| 16 | 1.33 | 6.93 | 10.30 | 29.64 |
+| 17 | 38.24 | 62.98 | 72.03 | 35.55 |
+| 18 | 42.72 | 51.70 | 53.99 | 35.69 |
+| 19 | 3.00 | 8.11 | 13.65 | 34.74 |
+| 20 | 51.61 | 123.67 | 160.92 | 37.92 |
+| 21 | 2.85 | 11.63 | 43.75 | 36.94 |
+| 22 | 9.17 | 12.99 | 14.04 | 27.28 |
+| 23 | 3.79 | 3.06 | 5.35 | 26.56 |
+| 24 | 4.09 | 29.00 | 57.62 | 37.52 |
+| 25 | 46.62 | 105.46 | 149.16 | 39.59 |
+| 26 | 17.85 | 35.62 | 64.84 | 19.53 |
+| 27 | 24.09 | 38.61 | 82.37 | 33.27 |
+| 28 | 18.10 | 36.75 | 51.33 | 18.31 |
+| 29 | 22.81 | 58.60 | 71.04 | 19.46 |
+| 30 | 3.82 | 7.87 | 9.63 | 31.01 |
+
+### Matching criterion
+
+Soil motion, viewing geometry and sensor noise make raw distances approximate. For this task the correct pairing is the one-to-one assignment with the smallest total squared discrepancy under the following optical measurement convention.
+
+Use the original 8-bit luma plane Y. Pixel coordinates are zero-based from the top left with x rightward and y downward. The signed signal at (x, y) is Y(x + 2, y) − Y(x − 2, y). For each adjacent pair within a clip, compare each fixed rectangle in the earlier signal with its translated copy in the later signal. Its displacement is the signed horizontal component of the integer translation with highest zero-mean normalized cross-correlation over the whole rectangle. Bounds are inclusive.
+
+| Region | x | y | Horizontal shift | Vertical shift |
+| --- | --- | --- | --- | --- |
+| Soil | 52 to 387 | 320 to 449 | −50 to 250 | −30 to 30 |
+| Wheel | 52 to 387 | 45 to 204 | −50 to 250 | −45 to 45 |
+
+Use cumulative soil displacement from frame 0 to frames 4, 8 and 11, and cumulative wheel displacement from frame 0 to frame 11. The four quantities correspond to the four instrument columns in order. For each of soil displacement, wheel displacement, travel and rotation, divide the entire quantity, including earlier checkpoints, by its own frame-11 total across all 30 clips or records. Compare the resulting four-component vectors with equal weight and no intermediate rounding.
 
 Use only the video and information provided here. Write `/workspace/answer.json` as an object with a single field named `records`. Its value must be a list of 30 integers in clip order. Put the record number for clip 1 first, followed by the record number for clip 2, and so on. Use each integer from 1 through 30 exactly once.
 
