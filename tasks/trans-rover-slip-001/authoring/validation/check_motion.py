@@ -1,4 +1,4 @@
-"""Offline check of the public matching criterion. Does not read the answer key.
+"""Author-side check of one optical matching method. Does not read the answer key.
 
 Run with Python 3.11+, NumPy, SciPy, OpenCV and ffmpeg. Standard output is
 the candidate answer. The optional --source check takes slip_detection.zip

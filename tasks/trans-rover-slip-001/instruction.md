@@ -41,19 +41,6 @@ For these runs, use an effective wheel radius of 260 mm. Slip distance in millim
 | 29 | 22.81 | 58.60 | 71.04 | 19.46 |
 | 30 | 3.82 | 7.87 | 9.63 | 31.01 |
 
-### Matching criterion
-
-Soil motion, viewing geometry and sensor noise make raw distances approximate. For this task the correct pairing is the one-to-one assignment with the smallest total squared discrepancy under the following optical measurement convention.
-
-Use the original 8-bit luma plane Y. Pixel coordinates are zero-based from the top left with x rightward and y downward. The signed signal at (x, y) is Y(x + 2, y) − Y(x − 2, y). For each adjacent pair within a clip, compare each fixed rectangle in the earlier signal with its translated copy in the later signal. Its displacement is the signed horizontal component of the integer translation with highest zero-mean normalized cross-correlation over the whole rectangle. Bounds are inclusive.
-
-| Region | x | y | Horizontal shift | Vertical shift |
-| --- | --- | --- | --- | --- |
-| Soil | 52 to 387 | 320 to 449 | −50 to 250 | −30 to 30 |
-| Wheel | 52 to 387 | 45 to 204 | −50 to 250 | −45 to 45 |
-
-Use cumulative soil displacement from frame 0 to frames 4, 8 and 11, and cumulative wheel displacement from frame 0 to frame 11. The four quantities correspond to the four instrument columns in order. For each of soil displacement, wheel displacement, travel and rotation, divide the entire quantity, including earlier checkpoints, by its own frame-11 total across all 30 clips or records. Compare the resulting four-component vectors with equal weight and no intermediate rounding.
-
 Use only the video and information provided here. Write `/workspace/answer.json` as an object with a single field named `records`. Its value must be a list of 30 integers in clip order. Put the record number for clip 1 first, followed by the record number for clip 2, and so on. Use each integer from 1 through 30 exactly once.
 
 All 30 matches must be correct to pass.
