@@ -21,7 +21,7 @@ def main():
     gt_est = gt["estimates"]
 
     try:
-        pred = json.loads(Path(args.pred).read_text())
+        pred = json.loads(Path(args.pred).read_text(), object_pairs_hook=unique_object)
     except Exception as e:
         Path(args.reward).write_text("0\n")
         Path(args.report).write_text(json.dumps({"passed": False, "error": f"Invalid JSON: {e}"}, indent=2))
@@ -75,6 +75,13 @@ def main():
         "median_rel_err_ratio": round(med_r, 4),
         "per_clip": per_clip,
     }, indent=2))
+
+
+def unique_object(pairs):
+    """Compare decoded names within one object without rewriting unique keys."""
+    if len({key.strip() for key, _ in pairs}) != len(pairs):
+        raise ValueError("duplicate or whitespace-colliding JSON key")
+    return dict(pairs)
 
 
 if __name__ == "__main__":
