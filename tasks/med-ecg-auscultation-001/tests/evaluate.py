@@ -6,7 +6,21 @@ from pathlib import Path
 
 
 def norm(s):
-    return str(s).strip().lower().replace("-", "_").replace(" ", "_")
+    if not isinstance(s, str):
+        return ""
+    return s.strip().lower().replace("-", "_").replace(" ", "_")
+
+
+def unique_object_fields(pairs):
+    result = {}
+    seen = set()
+    for key, value in pairs:
+        canonical_key = key.strip()
+        if canonical_key in seen:
+            raise ValueError(f"duplicate or whitespace-colliding JSON object key: {key!r}")
+        seen.add(canonical_key)
+        result[key] = value
+    return result
 
 
 def main() -> int:
@@ -35,7 +49,7 @@ def main() -> int:
         report["error"] = f"missing prediction file: {args.pred}"
     else:
         try:
-            pred = json.loads(args.pred.read_text(encoding="utf-8"))
+            pred = json.loads(args.pred.read_text(encoding="utf-8"), object_pairs_hook=unique_object_fields)
             if not isinstance(pred, dict) or not isinstance(pred.get("clips"), dict):
                 raise ValueError("root must be an object with dict field 'clips'")
             pclips = pred["clips"]
@@ -66,8 +80,8 @@ def main() -> int:
     args.reward.parent.mkdir(parents=True, exist_ok=True)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.reward.write_text(f"{report['reward']}\n", encoding="utf-8")
-    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False))
+    args.report.write_text(json.dumps(report, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=True))
     return 0
 
 
