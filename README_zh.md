@@ -5,12 +5,20 @@
 <p><strong>前沿多模态模型能否看见、追踪并解码连受训观察者也会错过的视觉信号？</strong></p>
 
 <p>
-  <a href="README.md">English</a> | 中文 &nbsp;·&nbsp;
-  <a href="https://vision-last-exam.github.io/">项目主页与交互 Demo</a> &nbsp;·&nbsp;
-  <a href="https://vision-last-exam.github.io/#results">实时榜单</a> &nbsp;·&nbsp;
+  <a href="https://vision-last-exam.github.io/"><img src="https://img.shields.io/badge/Website-Project%20Page-1f6feb?style=flat-square" alt="项目主页"></a>
+  <a href="https://vision-last-exam.github.io/leaderboard/"><img src="https://img.shields.io/badge/Leaderboard-Live%20Results-0969da?style=flat-square" alt="实时榜单"></a>
+  <a href="https://huggingface.co/datasets/vision-last-exam/vle-assets"><img src="https://img.shields.io/badge/Hugging%20Face-vle--assets-ffd21e?style=flat-square&logo=huggingface&logoColor=black" alt="Hugging Face 资源库"></a>
+  <a href="https://harborframework.com/"><img src="https://img.shields.io/badge/Harbor-1.4-2da44e?style=flat-square" alt="Harbor 1.4"></a>
+  <a href="tasks/README_zh.md"><img src="https://img.shields.io/badge/Tasks-122%20(v0.1)-8250df?style=flat-square" alt="122 道任务 (v0.1)"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6e7781?style=flat-square" alt="MIT License"></a>
+</p>
+
+<p>
+  <a href="README.md">English</a> | <strong>中文</strong> &nbsp;·&nbsp;
+  <a href="#主榜评测结果">主榜结果</a> &nbsp;·&nbsp;
+  <a href="#仓库结构与快速验证">快速验证</a> &nbsp;·&nbsp;
   <a href="tasks/README_zh.md">完整任务规格 (122)</a> &nbsp;·&nbsp;
-  <a href="https://harborframework.com/">Harbor 1.4</a> &nbsp;·&nbsp;
-  <a href="#参与贡献">参与贡献</a> &nbsp;·&nbsp;
+  <a href="#参与贡献">v0.2 公开征题</a> &nbsp;·&nbsp;
   <a href="#社区">社区</a>
 </p>
 
@@ -22,9 +30,13 @@
 
 `v0.1` 共收录 **122 道标准化 [Harbor 1.4](https://harborframework.com/) 任务**，覆盖 **12 大真实应用领域**（**77** 道物理静音视频、**30** 道同步视听融合视频、**15** 道专业多图）。全部任务均以 100% 客观物理/专业真值锚定（物理传感器、电子秤、临床影像诊断、工业像素掩码、DNA 条形码、同步原生音轨或无剪辑实拍），统一采用严格二值 `{0, 1}` 评分并全部通过 `oracle` 回归验证（**122 / 122**），同时贯彻隐私优先设计（**108** 题严格零人脸、**11** 题公开媒体特例、**3** 题生理信号任务）。
 
+> [!IMPORTANT]
+> **`v0.2` 公开征题与 Paper 共同作者截止提醒（2027 年 1 月 10 日 12:00 UTC+8）：**
+> 仓库现面向社区开放 `v0.2` 新任务投稿！截止时间前提交、通过 `2 / 2` 审题并入选正式发布版本的高质量贡献可计入 **Paper 共同作者署名**（累计 `>= 3.0` 分，或通过领域审题 / 核心基建路径）。详见 [参与贡献](#参与贡献)、[投稿与署名指南](docs/CONTRIBUTING_zh.md) 及 [题目设计标准](docs/TASK_DESIGN_zh.md)。
+
 ## 主榜评测结果
 
-我们在全部 **122 道任务** 上对 **10 个前沿模型** 进行了统一评测（**High 推理档位、严格断网**，`web_search = 0`）。表中为严格 `{0, 1}` 判分下的**通过率（%）**（超时计为 `0`），每列最高分已**加粗**；更多实时更新见 [项目主页榜单](https://vision-last-exam.github.io/#results)。
+我们在全部 **122 道任务** 上对 **10 个前沿模型** 进行了统一评测（**High 推理档位、严格断网**，`web_search = 0`）。表中为严格 `{0, 1}` 判分下的**通过率（%）**（超时计为 `0`），每列最高分已**加粗**；更多实时更新见 [交互式实时榜单](https://vision-last-exam.github.io/leaderboard/)。
 
 | 模型 | 推理档位 | 总通过率 (122) | Micro-Perception (34) | Hyper-Capacity (18) | Super-Decoding (70) |
 | :--- | :---: | ---: | ---: | ---: | ---: |
@@ -82,7 +94,12 @@ VLE 的 **122 道任务** 覆盖 **3 大视觉能力** 与 **12 大真实应用�
 ```text
 vision-last-exam/
 ├── LICENSE                      MIT License（评测脚本与文档）
+├── CITATION.cff                 标准引用元数据与 HF 资源库声明
+├── AGENTS.md                    编程 Agent 规范与提交流程清单
 ├── README.md / README_zh.md     中英双语基准说明与主榜结果
+├── registry.json                v0.1 冻结基线清单（122 题及目录哈希）
+├── docs/                        投稿流程、题目设计与审题规范（中 / 英）
+├── scripts/                     静态校验、统计核对与 HF 大文件托管脚本
 ├── media/overview.png           基准全景主图
 └── tasks/                       122 道标准 Harbor 1.4 任务（<domain>-<task>-<nnn>/）
     ├── README.md / README_zh.md 完整技术规格、来源与许可明细表
@@ -97,15 +114,25 @@ vision-last-exam/
 全部任务遵循标准 [Harbor 1.4](https://harborframework.com/) 协议，可在本地 Docker 环境一键验通：
 
 ```bash
-# 单题 Oracle 参考解验通（无需模型 API）
-harbor trial start -p tasks/med-brain-mri-tumor-001 -a oracle
+# 1. 按需克隆（避免一开始拉取全量 v0.1 音视频素材）
+git clone --filter=blob:none https://github.com/vision-last-exam/vision-last-exam.git
+cd vision-last-exam
 
-# 全量 122 题 Oracle 回归
-harbor run -p tasks/ -a oracle -n 4
+# 2. 安装锁版 Harbor CLI（见 .github/harbor-version）
+uv tool install "harbor==0.31.0"   # 或：pip install "harbor==0.31.0"
+
+# 3. 单题静态校验与 Oracle / Nop 基准验通（无需模型 API）
+python3 scripts/validate_tasks.py tasks/med-brain-mri-tumor-001
+harbor run -p tasks/med-brain-mri-tumor-001 --agent oracle   # 必须得 1.0
+harbor run -p tasks/med-brain-mri-tumor-001 --agent nop      # 必须得 0.0
+
+# 4. 全量 122 题 Oracle 回归
+harbor run -p tasks/ --agent oracle -n 4
 ```
 
 - **严格二值主榜评分：** 所有任务向 `/logs/verifier/reward.txt` 输出离散 `0` 或 `1`（匹配、分类、排序与多子项任务均执行全匹配判分），详细连续指标与误差写入 `/logs/verifier/report.json`。
 - **严格断网评测：** `task.toml` 保持 `network_mode = "public"` 以兼容 Harbor / OpenSandbox 调度；实际评测在严格网络隔离（`egress-profile: inference-only` 或 Docker `--internal`）下执行，禁用联网搜索与抓取工具。
+- **大文件媒体托管（`> 30 MiB`）：** 超过 `30 MiB` 的新任务通过 `scripts/stage_large_assets.py` 托管至 Hugging Face（[`vision-last-exam/vle-assets`](https://huggingface.co/datasets/vision-last-exam/vle-assets)），并在镜像构建阶段执行 SHA-256 校验。
 
 ## 任务列表（122 题）
 
@@ -116,40 +143,40 @@ harbor run -p tasks/ -a oracle -n 4
 
 | 任务 ID | 领域 | 模态 | 任务描述 |
 | :--- | :--- | :---: | :--- |
-| [`art-av-desync-001`](tasks/art-av-desync-001/instruction.md) | 艺术与传媒 | 视听融合 | **art-av-desync-001**：Sub-second audiovisual desynchronization calibration (exact signed millisecond audio offset) across 6 studio-lit mechanical keystroke clips in a single unified video |
-| [`art-av-tapdance-sync-001`](tasks/art-av-tapdance-sync-001/instruction.md) | 艺术与传媒 | 视听融合 | **art-av-tapdance-sync-001**：Match 5 silent real-camera videos from the same visual category to their 5 shuffled native 44.1 kHz audio recordings via temporal event synchronization. |
-| [`bio-av-horse-gait-sync-001`](tasks/bio-av-horse-gait-sync-001/instruction.md) | 生物与农食 | 视听融合 | **bio-av-horse-gait-sync-001**：Match 5 silent outdoor equine gait videos to their 5 shuffled native 44.1 kHz hoofbeat audio recordings via cross-modal temporal rhythm synchronization. |
-| [`bio-bioscan-cryptic-001`](tasks/bio-bioscan-cryptic-001/instruction.md) | 生物与农食 | 专业多图 | **bio-bioscan-cryptic-001**：Few-shot DNA-barcoded cryptic insect species microscopic ultra-fine-grained discrimination |
-| [`bio-bird-source-001`](tasks/bio-bird-source-001/instruction.md) | 生物与农食 | 视听融合 | **bio-bird-source-001**：Bind 12 specified avian vocalization events in a 30-second outdoor video of two conspecific black crows to the exact calling individual (left or right). |
-| [`bio-canine-attack-anticipation-001`](tasks/bio-canine-attack-anticipation-001/instruction.md) | 生物与农食 | 静音视频 | **bio-canine-attack-anticipation-001**：Predict whether 8 distinct dogs undergoing standardized Assess-a-Hand food-bowl guarding evaluations will snap/bite or remain calm within 0.4-2.0s after early pre-strike truncation (4 attack_snap + 4 no_attack). |
-| [`bio-rhesus-microexpr-001`](tasks/bio-rhesus-microexpr-001/instruction.md) | 生物与农食 | 静音视频 | **bio-rhesus-microexpr-001**：Classify 12 silent 2.70s Cayo Santiago rhesus macaque telephoto clips into 4 ethological micro-expression classes (aggressive threat, affiliative lipsmack, submissive fear grimace, neutral/non-social oral hard negatives). |
-| [`comm-paper-impressions-001`](tasks/comm-paper-impressions-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-paper-impressions-001**：Recover the line layout and selected handwriting from impressions on underlying sheets of ruled paper |
-| [`forensics-av-forgery-001`](tasks/forensics-av-forgery-001/instruction.md) | 安全取证与鉴真 | 视听融合 | **forensics-av-forgery-001**：Audio-visual phoneme-viseme forensic authentication across 8 studio clips (4 authentic vs 4 same-speaker studio dubbing forgeries) |
-| [`forensics-ballistics-match-001`](tasks/forensics-ballistics-match-001/instruction.md) | 安全取证与鉴真 | 专业多图 | **forensics-ballistics-match-001**：Forensic firearm attribution of 12 randomly rotated, headstamp-masked cartridge case breech-face reflectance microscopy images under ring and oblique side illumination against 4 same-model reference firearms |
-| [`forensics-foley-mismatch-001`](tasks/forensics-foley-mismatch-001/instruction.md) | 安全取证与鉴真 | 视听融合 | **forensics-foley-mismatch-001**：Distinguish authentic synchronous object sounds from onset-aligned mismatched-material Foley swaps across 10 studio macro clips. |
-| [`forensics-forensic-splicing-001`](tasks/forensics-forensic-splicing-001/instruction.md) | 安全取证与鉴真 | 专业多图 | **forensics-forensic-splicing-001**：Superhuman forensic localization of subtle (1.5%-7.2% area) digitally spliced structures and roads across 9 overhead 1024x1024 satellite photographs |
-| [`geo-disaster-damage-001`](tasks/geo-disaster-damage-001/instruction.md) | 建筑与地球科学 | 专业多图 | **geo-disaster-damage-001**：Assess pre/post-disaster Maxar satellite imagery pairs for 12 target buildings across 4 FEMA ordinal damage severity levels (no-damage, minor-damage, major-damage, destroyed). |
-| [`geo-petrography-xpl-001`](tasks/geo-petrography-xpl-001/instruction.md) | 建筑与地球科学 | 专业多图 | **geo-petrography-xpl-001**：Cross-polarized (XPL) microscope eyepiece localization and stage-rotation recovery against plane-polarized (PPL) rock thin-section overviews |
-| [`ind-av-lathe-sync-001`](tasks/ind-av-lathe-sync-001/instruction.md) | 工业制造 | 视听融合 | **ind-av-lathe-sync-001**：Match 6 silent real-camera industrial lathe/machining workshop videos to their 6 shuffled native 44.1 kHz audio recordings via temporal spindle and tool-contact synchronization. |
-| [`ind-mvtec-defect-001`](tasks/ind-mvtec-defect-001/instruction.md) | 工业制造 | 专业多图 | **ind-mvtec-defect-001**：High-resolution 1024x1024 industrial macro inspection and sub-millimeter defect localization on multi-core cables and TO-92 transistors (MVTec AD) |
-| [`ind-pcb-defect-001`](tasks/ind-pcb-defect-001/instruction.md) | 工业制造 | 专业多图 | **ind-pcb-defect-001**：Ultra-high-resolution industrial PCB micro-defect classification and pixel localization across 6 factory circuit boards (~6-7 MP macro photography) |
-| [`ind-solder-reflow-001`](tasks/ind-solder-reflow-001/instruction.md) | 工业制造 | 静音视频 | **ind-solder-reflow-001**：High-magnification Keyence VHX-7000 optical microscopy diagnosis of 10 SMT/through-hole micro-soldering & reflow defect clips across gull-wing, QFN, and through-hole packages |
-| [`med-brain-mri-tumor-001`](tasks/med-brain-mri-tumor-001/instruction.md) | 临床医学 | 专业多图 | **med-brain-mri-tumor-001**：Classify 12 multi-plane clinical brain MRI slices across glioma, meningioma, pituitary tumor, and normal controls. |
-| [`med-cardiac-mri-001`](tasks/med-cardiac-mri-001/instruction.md) | 临床医学 | 静音视频 | **med-cardiac-mri-001**：Blind clinical 5-class cardiac pathology diagnosis across 10 anonymized hospital 4D short-axis Cardiac Cine MRI videos (MICCAI ACDC) |
-| [`med-chest-xray-001`](tasks/med-chest-xray-001/instruction.md) | 临床医学 | 专业多图 | **med-chest-xray-001**：Classify 12 high-resolution clinical chest radiographs into bacterial pneumonia, viral pneumonia, or normal. |
-| [`med-ctpa-localize-001`](tasks/med-ctpa-localize-001/instruction.md) | 临床医学 | 静音视频 | **med-ctpa-localize-001**：Localize intravascular filling defects across scrolling CT angiography views |
-| [`med-dermoscopy-lesion-001`](tasks/med-dermoscopy-lesion-001/instruction.md) | 临床医学 | 专业多图 | **med-dermoscopy-lesion-001**：Blind clinical 6-class dermoscopy skin lesion pathology diagnosis across 12 standardized cases |
-| [`med-ecg-auscultation-001`](tasks/med-ecg-auscultation-001/instruction.md) | 临床医学 | 视听融合 | **med-ecg-auscultation-001**：Joint cardiac rhythm classification and anatomical contraction-to-auscultation heart-sound physiological phase synchronization verification (surface ECG waveform occluded) across 8 clinical simulation clips |
-| [`med-fundus-dr-001`](tasks/med-fundus-dr-001/instruction.md) | 临床医学 | 专业多图 | **med-fundus-dr-001**：Blind clinical 5-grade Diabetic Retinopathy staging across 10 balanced retinal fundus photographs |
-| [`med-respiration-rate-001`](tasks/med-respiration-rate-001/instruction.md) | 临床医学 | 静音视频 | **med-respiration-rate-001**：Count visible breaths during one minute of quiet sitting |
-| [`med-rppg-recovery-001`](tasks/med-rppg-recovery-001/instruction.md) | 临床医学 | 静音视频 | **med-rppg-recovery-001**：Estimate six chest-strap heart rate averages from moving facial video during active recovery |
-| [`med-rppg-seated-001`](tasks/med-rppg-seated-001/instruction.md) | 临床医学 | 静音视频 | **med-rppg-seated-001**：Estimate three chest-strap heart rate averages from a seated speaker in motion |
-| [`med-ultrasound-lesion-001`](tasks/med-ultrasound-lesion-001/instruction.md) | 临床医学 | 静音视频 | **med-ultrasound-lesion-001**：Dynamic uterine fibroid lesion bounding-box tracking across 4 real hospital pelvic ultrasound video sweeps (768x576) |
-| [`phys-tempnoise-read-001`](tasks/phys-tempnoise-read-001/instruction.md) | 物质科学 | 静音视频 | **phys-tempnoise-read-001**：Reading a 6-character alphanumeric code hidden in kinetic-coherence dynamic white noise |
-| [`sport-tt-spin-001`](tasks/sport-tt-spin-001/instruction.md) | 竞技体育 | 静音视频 | **sport-tt-spin-001**：Deceptive table tennis serve spin prediction (topspin vs backspin) across eight normal-speed serves |
-| [`trans-superzoom-text-001`](tasks/trans-superzoom-text-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-superzoom-text-001**：Extreme-distance low-pixel multi-frame super-resolution text recovery |
-| [`trans-superzoom-text-002`](tasks/trans-superzoom-text-002/instruction.md) | 交通与航空航天 | 静音视频 | **trans-superzoom-text-002**：Multi-frame registration recovery from a distant light airplane |
-| [`trans-superzoom-text-003`](tasks/trans-superzoom-text-003/instruction.md) | 交通与航空航天 | 静音视频 | **trans-superzoom-text-003**：Multi-frame registration recovery from a distant glider |
+| [`art-av-desync-001`](tasks/art-av-desync-001/instruction.md) | 艺术与传媒 | 视听融合 | Sub-second audiovisual desynchronization calibration (exact signed millisecond audio offset) across 6 studio-lit mechanical keystroke clips in a single unified video |
+| [`art-av-tapdance-sync-001`](tasks/art-av-tapdance-sync-001/instruction.md) | 艺术与传媒 | 视听融合 | Match 5 silent real-camera videos from the same visual category to their 5 shuffled native 44.1 kHz audio recordings via temporal event synchronization. |
+| [`bio-av-horse-gait-sync-001`](tasks/bio-av-horse-gait-sync-001/instruction.md) | 生物与农食 | 视听融合 | Match 5 silent outdoor equine gait videos to their 5 shuffled native 44.1 kHz hoofbeat audio recordings via cross-modal temporal rhythm synchronization. |
+| [`bio-bioscan-cryptic-001`](tasks/bio-bioscan-cryptic-001/instruction.md) | 生物与农食 | 专业多图 | Few-shot DNA-barcoded cryptic insect species microscopic ultra-fine-grained discrimination |
+| [`bio-bird-source-001`](tasks/bio-bird-source-001/instruction.md) | 生物与农食 | 视听融合 | Bind 12 specified avian vocalization events in a 30-second outdoor video of two conspecific black crows to the exact calling individual (left or right). |
+| [`bio-canine-attack-anticipation-001`](tasks/bio-canine-attack-anticipation-001/instruction.md) | 生物与农食 | 静音视频 | Predict whether 8 distinct dogs undergoing standardized Assess-a-Hand food-bowl guarding evaluations will snap/bite or remain calm within 0.4-2.0s after early pre-strike truncation (4 attack_snap + 4 no_attack). |
+| [`bio-rhesus-microexpr-001`](tasks/bio-rhesus-microexpr-001/instruction.md) | 生物与农食 | 静音视频 | Classify 12 silent 2.70s Cayo Santiago rhesus macaque telephoto clips into 4 ethological micro-expression classes (aggressive threat, affiliative lipsmack, submissive fear grimace, neutral/non-social oral hard negatives). |
+| [`comm-paper-impressions-001`](tasks/comm-paper-impressions-001/instruction.md) | 语言与人机交互 | 静音视频 | Recover the line layout and selected handwriting from impressions on underlying sheets of ruled paper |
+| [`forensics-av-forgery-001`](tasks/forensics-av-forgery-001/instruction.md) | 安全取证与鉴真 | 视听融合 | Audio-visual phoneme-viseme forensic authentication across 8 studio clips (4 authentic vs 4 same-speaker studio dubbing forgeries) |
+| [`forensics-ballistics-match-001`](tasks/forensics-ballistics-match-001/instruction.md) | 安全取证与鉴真 | 专业多图 | Forensic firearm attribution of 12 randomly rotated, headstamp-masked cartridge case breech-face reflectance microscopy images under ring and oblique side illumination against 4 same-model reference firearms |
+| [`forensics-foley-mismatch-001`](tasks/forensics-foley-mismatch-001/instruction.md) | 安全取证与鉴真 | 视听融合 | Distinguish authentic synchronous object sounds from onset-aligned mismatched-material Foley swaps across 10 studio macro clips. |
+| [`forensics-forensic-splicing-001`](tasks/forensics-forensic-splicing-001/instruction.md) | 安全取证与鉴真 | 专业多图 | Superhuman forensic localization of subtle (1.5%-7.2% area) digitally spliced structures and roads across 9 overhead 1024x1024 satellite photographs |
+| [`geo-disaster-damage-001`](tasks/geo-disaster-damage-001/instruction.md) | 建筑与地球科学 | 专业多图 | Assess pre/post-disaster Maxar satellite imagery pairs for 12 target buildings across 4 FEMA ordinal damage severity levels (no-damage, minor-damage, major-damage, destroyed). |
+| [`geo-petrography-xpl-001`](tasks/geo-petrography-xpl-001/instruction.md) | 建筑与地球科学 | 专业多图 | Cross-polarized (XPL) microscope eyepiece localization and stage-rotation recovery against plane-polarized (PPL) rock thin-section overviews |
+| [`ind-av-lathe-sync-001`](tasks/ind-av-lathe-sync-001/instruction.md) | 工业制造 | 视听融合 | Match 6 silent real-camera industrial lathe/machining workshop videos to their 6 shuffled native 44.1 kHz audio recordings via temporal spindle and tool-contact synchronization. |
+| [`ind-mvtec-defect-001`](tasks/ind-mvtec-defect-001/instruction.md) | 工业制造 | 专业多图 | High-resolution 1024x1024 industrial macro inspection and sub-millimeter defect localization on multi-core cables and TO-92 transistors (MVTec AD) |
+| [`ind-pcb-defect-001`](tasks/ind-pcb-defect-001/instruction.md) | 工业制造 | 专业多图 | Ultra-high-resolution industrial PCB micro-defect classification and pixel localization across 6 factory circuit boards (~6-7 MP macro photography) |
+| [`ind-solder-reflow-001`](tasks/ind-solder-reflow-001/instruction.md) | 工业制造 | 静音视频 | High-magnification Keyence VHX-7000 optical microscopy diagnosis of 10 SMT/through-hole micro-soldering & reflow defect clips across gull-wing, QFN, and through-hole packages |
+| [`med-brain-mri-tumor-001`](tasks/med-brain-mri-tumor-001/instruction.md) | 临床医学 | 专业多图 | Classify 12 multi-plane clinical brain MRI slices across glioma, meningioma, pituitary tumor, and normal controls. |
+| [`med-cardiac-mri-001`](tasks/med-cardiac-mri-001/instruction.md) | 临床医学 | 静音视频 | Blind clinical 5-class cardiac pathology diagnosis across 10 anonymized hospital 4D short-axis Cardiac Cine MRI videos (MICCAI ACDC) |
+| [`med-chest-xray-001`](tasks/med-chest-xray-001/instruction.md) | 临床医学 | 专业多图 | Classify 12 high-resolution clinical chest radiographs into bacterial pneumonia, viral pneumonia, or normal. |
+| [`med-ctpa-localize-001`](tasks/med-ctpa-localize-001/instruction.md) | 临床医学 | 静音视频 | Localize intravascular filling defects across scrolling CT angiography views |
+| [`med-dermoscopy-lesion-001`](tasks/med-dermoscopy-lesion-001/instruction.md) | 临床医学 | 专业多图 | Blind clinical 6-class dermoscopy skin lesion pathology diagnosis across 12 standardized cases |
+| [`med-ecg-auscultation-001`](tasks/med-ecg-auscultation-001/instruction.md) | 临床医学 | 视听融合 | Joint cardiac rhythm classification and anatomical contraction-to-auscultation heart-sound physiological phase synchronization verification (surface ECG waveform occluded) across 8 clinical simulation clips |
+| [`med-fundus-dr-001`](tasks/med-fundus-dr-001/instruction.md) | 临床医学 | 专业多图 | Blind clinical 5-grade Diabetic Retinopathy staging across 10 balanced retinal fundus photographs |
+| [`med-respiration-rate-001`](tasks/med-respiration-rate-001/instruction.md) | 临床医学 | 静音视频 | Count visible breaths during one minute of quiet sitting |
+| [`med-rppg-recovery-001`](tasks/med-rppg-recovery-001/instruction.md) | 临床医学 | 静音视频 | Estimate six chest-strap heart rate averages from moving facial video during active recovery |
+| [`med-rppg-seated-001`](tasks/med-rppg-seated-001/instruction.md) | 临床医学 | 静音视频 | Estimate three chest-strap heart rate averages from a seated speaker in motion |
+| [`med-ultrasound-lesion-001`](tasks/med-ultrasound-lesion-001/instruction.md) | 临床医学 | 静音视频 | Dynamic uterine fibroid lesion bounding-box tracking across 4 real hospital pelvic ultrasound video sweeps (768x576) |
+| [`phys-tempnoise-read-001`](tasks/phys-tempnoise-read-001/instruction.md) | 物质科学 | 静音视频 | Reading a 6-character alphanumeric code hidden in kinetic-coherence dynamic white noise |
+| [`sport-tt-spin-001`](tasks/sport-tt-spin-001/instruction.md) | 竞技体育 | 静音视频 | Deceptive table tennis serve spin prediction (topspin vs backspin) across eight normal-speed serves |
+| [`trans-superzoom-text-001`](tasks/trans-superzoom-text-001/instruction.md) | 交通与航空航天 | 静音视频 | Extreme-distance low-pixel multi-frame super-resolution text recovery |
+| [`trans-superzoom-text-002`](tasks/trans-superzoom-text-002/instruction.md) | 交通与航空航天 | 静音视频 | Multi-frame registration recovery from a distant light airplane |
+| [`trans-superzoom-text-003`](tasks/trans-superzoom-text-003/instruction.md) | 交通与航空航天 | 静音视频 | Multi-frame registration recovery from a distant glider |
 
 </details>
 
@@ -158,24 +185,24 @@ harbor run -p tasks/ -a oracle -n 4
 
 | 任务 ID | 领域 | 模态 | 任务描述 |
 | :--- | :--- | :---: | :--- |
-| [`art-camera-revisit-001`](tasks/art-camera-revisit-001/instruction.md) | 艺术与传媒 | 静音视频 | **art-camera-revisit-001**：Check which inspection positions a handheld camera revisited on a second pass |
-| [`art-origami-crease-001`](tasks/art-origami-crease-001/instruction.md) | 艺术与传媒 | 专业多图 | **art-origami-crease-001**：Complexity-matched & symmetry-matched single-sheet origami crease pattern to 3D folded sculpture bijective inverse decoding |
-| [`art-papercut-count-001`](tasks/art-papercut-count-001/instruction.md) | 艺术与传媒 | 静音视频 | **art-papercut-count-001**：Predict the number of detached products after two rounds of folding and cutting |
-| [`art-papercut-pattern-001`](tasks/art-papercut-pattern-001/instruction.md) | 艺术与传媒 | 静音视频 | **art-papercut-pattern-001**：Reconstruct the repeated motif from folded cuts and a punch |
-| [`art-papercut-pattern-002`](tasks/art-papercut-pattern-002/instruction.md) | 艺术与传媒 | 静音视频 | **art-papercut-pattern-002**：Reconstruct the center, border and connections of a folded cutout |
-| [`bio-cell-tracking-001`](tasks/bio-cell-tracking-001/instruction.md) | 生物与农食 | 静音视频 | **bio-cell-tracking-001**：Continuous live-cell migration tracking of 6 deforming U373 glioblastoma cells across 115 phase-contrast microscopy frames |
-| [`bio-shoal-align-001`](tasks/bio-shoal-align-001/instruction.md) | 生物与农食 | 静音视频 | **bio-shoal-align-001**：Align a moving shoal across two unsynchronized edits of a dual-camera recording |
-| [`game-15puzzle-blind-001`](tasks/game-15puzzle-blind-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-15puzzle-blind-001**：Ultra-high-speed 15-Puzzle blind discrete sliding tile state tracking |
-| [`game-15puzzle-rapid-001`](tasks/game-15puzzle-rapid-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-15puzzle-rapid-001**：Blind tracking of a rapidly manipulated physical 15-puzzle |
-| [`game-card-position-001`](tasks/game-card-position-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-card-position-001**：Track a card through the shuffle |
-| [`game-card-position-002`](tasks/game-card-position-002/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-card-position-002**：Track a card through the shuffle |
-| [`game-card-shuffle-001`](tasks/game-card-shuffle-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-card-shuffle-001**：Full-deck playing card shuffle identity tracking |
-| [`game-jigsaw-reconstruct-001`](tasks/game-jigsaw-reconstruct-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-jigsaw-reconstruct-001**：Recover the final cells and quarter-turns of selected loose physical jigsaw pieces. |
-| [`game-mahjong-shuffle-001`](tasks/game-mahjong-shuffle-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-mahjong-shuffle-001**：Full-set 136-tile manual mahjong shuffle identity tracking |
-| [`game-marble-collision-001`](tasks/game-marble-collision-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-marble-collision-001**：Early-truncated 10-body marble arena collision surviving count prediction |
-| [`game-rubik-blind-001`](tasks/game-rubik-blind-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-rubik-blind-001**：3D non-Abelian Rubik's cube blind state tracking with 100% cube-body occlusion (hands-only kinematic tracking) |
-| [`geo-floorplan-tour-001`](tasks/geo-floorplan-tour-001/instruction.md) | 建筑与地球科学 | 静音视频 | **geo-floorplan-tour-001**：Cross-modal 1-to-1 matching between 8 silent first-person indoor building walkthrough videos and 12 randomly rotated unlabeled architectural floor plans (including 4 near-isomorphic distractors) |
-| [`geo-multicam-layout-001`](tasks/geo-multicam-layout-001/instruction.md) | 建筑与地球科学 | 专业多图 | **geo-multicam-layout-001**：Bijective spatial matching between 6 uncalibrated wide-baseline indoor DSLR photographs and 6 labeled camera station pins/orientations on a laser-scanned architectural floor plan |
+| [`art-camera-revisit-001`](tasks/art-camera-revisit-001/instruction.md) | 艺术与传媒 | 静音视频 | Check which inspection positions a handheld camera revisited on a second pass |
+| [`art-origami-crease-001`](tasks/art-origami-crease-001/instruction.md) | 艺术与传媒 | 专业多图 | Complexity-matched & symmetry-matched single-sheet origami crease pattern to 3D folded sculpture bijective inverse decoding |
+| [`art-papercut-count-001`](tasks/art-papercut-count-001/instruction.md) | 艺术与传媒 | 静音视频 | Predict the number of detached products after two rounds of folding and cutting |
+| [`art-papercut-pattern-001`](tasks/art-papercut-pattern-001/instruction.md) | 艺术与传媒 | 静音视频 | Reconstruct the repeated motif from folded cuts and a punch |
+| [`art-papercut-pattern-002`](tasks/art-papercut-pattern-002/instruction.md) | 艺术与传媒 | 静音视频 | Reconstruct the center, border and connections of a folded cutout |
+| [`bio-cell-tracking-001`](tasks/bio-cell-tracking-001/instruction.md) | 生物与农食 | 静音视频 | Continuous live-cell migration tracking of 6 deforming U373 glioblastoma cells across 115 phase-contrast microscopy frames |
+| [`bio-shoal-align-001`](tasks/bio-shoal-align-001/instruction.md) | 生物与农食 | 静音视频 | Align a moving shoal across two unsynchronized edits of a dual-camera recording |
+| [`game-15puzzle-blind-001`](tasks/game-15puzzle-blind-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Ultra-high-speed 15-Puzzle blind discrete sliding tile state tracking |
+| [`game-15puzzle-rapid-001`](tasks/game-15puzzle-rapid-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Blind tracking of a rapidly manipulated physical 15-puzzle |
+| [`game-card-position-001`](tasks/game-card-position-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Track a card through the shuffle |
+| [`game-card-position-002`](tasks/game-card-position-002/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Track a card through the shuffle |
+| [`game-card-shuffle-001`](tasks/game-card-shuffle-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Full-deck playing card shuffle identity tracking |
+| [`game-jigsaw-reconstruct-001`](tasks/game-jigsaw-reconstruct-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Recover the final cells and quarter-turns of selected loose physical jigsaw pieces. |
+| [`game-mahjong-shuffle-001`](tasks/game-mahjong-shuffle-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Full-set 136-tile manual mahjong shuffle identity tracking |
+| [`game-marble-collision-001`](tasks/game-marble-collision-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Early-truncated 10-body marble arena collision surviving count prediction |
+| [`game-rubik-blind-001`](tasks/game-rubik-blind-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | 3D non-Abelian Rubik's cube blind state tracking with 100% cube-body occlusion (hands-only kinematic tracking) |
+| [`geo-floorplan-tour-001`](tasks/geo-floorplan-tour-001/instruction.md) | 建筑与地球科学 | 静音视频 | Cross-modal 1-to-1 matching between 8 silent first-person indoor building walkthrough videos and 12 randomly rotated unlabeled architectural floor plans (including 4 near-isomorphic distractors) |
+| [`geo-multicam-layout-001`](tasks/geo-multicam-layout-001/instruction.md) | 建筑与地球科学 | 专业多图 | Bijective spatial matching between 6 uncalibrated wide-baseline indoor DSLR photographs and 6 labeled camera station pins/orientations on a laser-scanned architectural floor plan |
 
 </details>
 
@@ -184,76 +211,76 @@ harbor run -p tasks/ -a oracle -n 4
 
 | 任务 ID | 领域 | 模态 | 任务描述 |
 | :--- | :--- | :---: | :--- |
-| [`bio-watermelon-ripeness-001`](tasks/bio-watermelon-ripeness-001/instruction.md) | 生物与农食 | 视听融合 | **bio-watermelon-ripeness-001**：Audio-visual ripeness classification of 6 field watermelons from synchronized hand-tap kinematics and acoustic cavity resonance |
-| [`comm-airwrite-kanji-001`](tasks/comm-airwrite-kanji-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-airwrite-kanji-001**：Recover five handwritten Han characters from finger motion in the air |
-| [`comm-cw-keyer-001`](tasks/comm-cw-keyer-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-cw-keyer-001**：Silent International Morse Code (CW) message decoding from macro dual-lever iambic paddle finger and contact-arm micro-motion (~19.2 WPM) |
-| [`comm-lipread-address-en-001`](tasks/comm-lipread-address-en-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-address-en-001**：Silent continuous English lip reading from a public address |
-| [`comm-lipread-address-fr-001`](tasks/comm-lipread-address-fr-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-address-fr-001**：Silent continuous French lip reading from a public address |
-| [`comm-lipread-debate-001`](tasks/comm-lipread-debate-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-debate-001**：Silent fast-paced Mandarin Chinese lip reading from public debate |
-| [`comm-lipread-jp-001`](tasks/comm-lipread-jp-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-jp-001**：Silent natural-speed Japanese lip reading from public TV drama |
-| [`comm-lipread-news-001`](tasks/comm-lipread-news-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-news-001**：Silent Mandarin Chinese lip reading from public broadcast |
-| [`comm-lipread-ted-en-001`](tasks/comm-lipread-ted-en-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-ted-en-001**：Silent natural-speed English lip reading from public TED talk |
-| [`comm-lipread-vertical-zh-001`](tasks/comm-lipread-vertical-zh-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-lipread-vertical-zh-001**：Silent natural-speed Mandarin lip reading from vertical news video |
-| [`comm-morse-paddle-001`](tasks/comm-morse-paddle-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-morse-paddle-001**：Silent visual decoding of 12 International Morse Code characters keyed via Iambic Mode B dual-paddle squeeze keying from fixed 30fps hand close-ups |
-| [`comm-penbarrel-audio-001`](tasks/comm-penbarrel-audio-001/instruction.md) | 语言与人机交互 | 视听融合 | **comm-penbarrel-audio-001**：Recover the handwriting |
-| [`comm-penbarrel-audio-002`](tasks/comm-penbarrel-audio-002/instruction.md) | 语言与人机交互 | 视听融合 | **comm-penbarrel-audio-002**：Recover the handwriting |
-| [`comm-pentail-write-001`](tasks/comm-pentail-write-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-pentail-write-001**：Hidden cursive English handwriting recovery solely from lower pen-barrel and hand kinematics |
-| [`comm-phone-back-001`](tasks/comm-phone-back-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-phone-back-001**：Recover the phone entry |
-| [`comm-phone-back-002`](tasks/comm-phone-back-002/instruction.md) | 语言与人机交互 | 静音视频 | **comm-phone-back-002**：Recover the phone entry |
-| [`comm-qwerty-blind-001`](tasks/comm-qwerty-blind-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-qwerty-blind-001**：High-speed silent blind QWERTY mechanical keyboard typing decoding |
-| [`comm-signlang-news-001`](tasks/comm-signlang-news-001/instruction.md) | 语言与人机交互 | 静音视频 | **comm-signlang-news-001**：Continuous Chinese Sign Language (CSL) translation from public TV broadcast |
-| [`forensics-coin-ping-001`](tasks/forensics-coin-ping-001/instruction.md) | 安全取证与鉴真 | 视听融合 | **forensics-coin-ping-001**：Physical precious-metal coin acoustic ping authentication distinguishing 4 genuine silver coins from 4 counterfeit base-metal replicas |
-| [`forensics-keystroke-acoustic-001`](tasks/forensics-keystroke-acoustic-001/instruction.md) | 安全取证与鉴真 | 视听融合 | **forensics-keystroke-acoustic-001**：Recover 15 random English words typed on an occluded mechanical keyboard using a 14-word acoustic calibration segment, 48 kHz keystroke audio, and lower wrist-edge cues. |
-| [`game-dice-cup-001`](tasks/game-dice-cup-001/instruction.md) | 棋牌与魔术游艺 | 视听融合 | **game-dice-cup-001**：Predict the final upper face |
-| [`game-dice-cup-002`](tasks/game-dice-cup-002/instruction.md) | 棋牌与魔术游艺 | 视听融合 | **game-dice-cup-002**：Predict the final upper face |
-| [`game-dice-cup-003`](tasks/game-dice-cup-003/instruction.md) | 棋牌与魔术游艺 | 视听融合 | **game-dice-cup-003**：Predict the final upper faces |
-| [`game-dice-cup-004`](tasks/game-dice-cup-004/instruction.md) | 棋牌与魔术游艺 | 视听融合 | **game-dice-cup-004**：Predict the final upper faces by die type |
-| [`game-hitbox-combo-001`](tasks/game-hitbox-combo-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | **game-hitbox-combo-001**：Match 8 silent 60fps overhead HitBox all-button fighting-game handcam clips (zero LEDs, uniform 3.60s duration) to 12 candidate combo-trial recipes (8 matches + 4 distractors) |
-| [`geo-blast-distance-001`](tasks/geo-blast-distance-001/instruction.md) | 建筑与地球科学 | 视听融合 | **geo-blast-distance-001**：Acoustic-visual propagation ranging (in meters) across 6 real-time distant quarry blast, demolition, and volcanic eruption field recordings |
-| [`geo-geoloc-dslr-001`](tasks/geo-geoloc-dslr-001/instruction.md) | 建筑与地球科学 | 专业多图 | **geo-geoloc-dslr-001**：Zero-text, zero-landmark global geological and terrain geolocation from 5 EXIF-stripped 2048px original DSLR photographs across 5 continents |
-| [`geo-geolocation-001`](tasks/geo-geolocation-001/instruction.md) | 建筑与地球科学 | 静音视频 | **geo-geolocation-001**：Geolocate the camera in a rainy parking area from a silent handheld video |
-| [`geo-hydraulic-jump-001`](tasks/geo-hydraulic-jump-001/instruction.md) | 建筑与地球科学 | 静音视频 | **geo-hydraulic-jump-001**：Order 7 laboratory open-channel hydraulic jumps by inflow Froude number (Fr1 = 2.71-10.0) and invert conjugate depth ratios via Belanger's equation. |
-| [`geo-shaketable-drift-001`](tasks/geo-shaketable-drift-001/instruction.md) | 建筑与地球科学 | 静音视频 | **geo-shaketable-drift-001**：Ordering 7 shuffled SDOF shake-table runs by excitation frequency, estimating each run's Hz, and identifying the resonance run of each model building |
-| [`geo-tile-hollow-001`](tasks/geo-tile-hollow-001/instruction.md) | 建筑与地球科学 | 视听融合 | **geo-tile-hollow-001**：Tool-conditioned audio-visual classification of 10 ceramic floor/patio tile tapping clips as solid bonded vs hollow debonded |
-| [`ind-composite-tap-001`](tasks/ind-composite-tap-001/instruction.md) | 工业制造 | 视听融合 | **ind-composite-tap-001**：Spatial-acoustic NDT coin-tap inspection of an aircraft composite wing to classify 8 unmarked surface coordinates as solid bonded vs hollow/delaminated |
-| [`ind-machine-fault-av-001`](tasks/ind-machine-fault-av-001/instruction.md) | 工业制造 | 视听融合 | **ind-machine-fault-av-001**：Audio-visual mechanical fault diagnosis from open-engine-bay 48 kHz real-camera footage with matched post-repair normal controls |
-| [`ind-mig-welding-001`](tasks/ind-mig-welding-001/instruction.md) | 工业制造 | 视听融合 | **ind-mig-welding-001**：Audio-visual GMAW (MIG) welding arc diagnostics classifying 8 meter-cropped live welds across three instrumented arc-voltage regimes |
-| [`ind-pulley-phase-001`](tasks/ind-pulley-phase-001/instruction.md) | 工业制造 | 视听融合 | **ind-pulley-phase-001**：Audio-visual rotary fault diagnostics to infer rotation direction, clicks-per-revolution harmonic order, lug trigger phase mod 72 deg, and instantaneous RPM across 5 strokes |
-| [`music-erhu-silent-001`](tasks/music-erhu-silent-001/instruction.md) | 音乐与声学 | 静音视频 | **music-erhu-silent-001**：Silent fretless erhu visual-to-note transcription |
-| [`music-guitar-rollingshutter-001`](tasks/music-guitar-rollingshutter-001/instruction.md) | 音乐与声学 | 静音视频 | **music-guitar-rollingshutter-001**：Silent guitar pitch sequence transcription from rolling-shutter string standing waves |
-| [`music-guitar-tab-001`](tasks/music-guitar-tab-001/instruction.md) | 音乐与声学 | 静音视频 | **music-guitar-tab-001**：Silent guitar tablature across string changes and position shifts |
-| [`music-guitar-tab-002`](tasks/music-guitar-tab-002/instruction.md) | 音乐与声学 | 静音视频 | **music-guitar-tab-002**：Silent classical guitar tablature with independent bass and melody |
-| [`music-pen-click-song-001`](tasks/music-pen-click-song-001/instruction.md) | 音乐与声学 | 静音视频 | **music-pen-click-song-001**：Identify a tune from silent pen-button presses |
-| [`music-penbeat-silent-001`](tasks/music-penbeat-silent-001/instruction.md) | 音乐与声学 | 静音视频 | **music-penbeat-silent-001**：Transcribe two-pen percussion from silent video |
-| [`music-piano-silent-001`](tasks/music-piano-silent-001/instruction.md) | 音乐与声学 | 静音视频 | **music-piano-silent-001**：Silent acoustic piano visual-to-note transcription |
-| [`music-piano-silent-002`](tasks/music-piano-silent-002/instruction.md) | 音乐与声学 | 静音视频 | **music-piano-silent-002**：Silent two-hand grand piano transcription from an oblique angle |
-| [`music-piano-silent-003`](tasks/music-piano-silent-003/instruction.md) | 音乐与声学 | 静音视频 | **music-piano-silent-003**：Silent two-hand piano transcription across a change in accompaniment |
-| [`music-polyphonic-av-001`](tasks/music-polyphonic-av-001/instruction.md) | 音乐与声学 | 视听融合 | **music-polyphonic-av-001**：Multi-instrument polyphonic audio-visual disentanglement and target-player chromatic pitch/rest binding across 10 string-quartet excerpts (48 kHz native mono mix, strict zero-face 2x2 grid) |
-| [`music-ripple-song-001`](tasks/music-ripple-song-001/instruction.md) | 音乐与声学 | 静音视频 | **music-ripple-song-001**：Identify a song and its excerpt from silent water ripples |
-| [`music-ripple-song-002`](tasks/music-ripple-song-002/instruction.md) | 音乐与声学 | 静音视频 | **music-ripple-song-002**：Identify a song and its excerpt from silent water ripples |
-| [`phys-balloon-count-001`](tasks/phys-balloon-count-001/instruction.md) | 物质科学 | 视听融合 | **phys-balloon-count-001**：Count the objects |
-| [`phys-balloon-count-002`](tasks/phys-balloon-count-002/instruction.md) | 物质科学 | 视听融合 | **phys-balloon-count-002**：Count the objects |
-| [`phys-balloon-count-003`](tasks/phys-balloon-count-003/instruction.md) | 物质科学 | 视听融合 | **phys-balloon-count-003**：Account for the balls |
-| [`phys-chladni-video-001`](tasks/phys-chladni-video-001/instruction.md) | 物质科学 | 静音视频 | **phys-chladni-video-001**：Ordering 8 Full-HD live vibrating copper-plate Chladni standing-wave video clips by strictly ascending resonant excitation frequency (534 Hz to 4828 Hz) |
-| [`phys-fluid-flow-001`](tasks/phys-fluid-flow-001/instruction.md) | 物质科学 | 静音视频 | **phys-fluid-flow-001**：Non-monotonic heater wall-temperature inversion across 6 textbook pool-boiling phase-transition regimes (nucleate -> CHF -> transition -> Leidenfrost film boiling) |
-| [`phys-focus-distance-001`](tasks/phys-focus-distance-001/instruction.md) | 物质科学 | 静音视频 | **phys-focus-distance-001**：Estimate three horizontal distances |
-| [`phys-hidden-prop-av-001`](tasks/phys-hidden-prop-av-001/instruction.md) | 物质科学 | 视听融合 | **phys-hidden-prop-av-001**：Joint audio-visual hidden liquid fill-fraction inversion across 7 mid-pour clips into 3 opaque vessels of differing heights and cavity geometries (48 kHz native acoustics) |
-| [`phys-honeycomb-pressure-001`](tasks/phys-honeycomb-pressure-001/instruction.md) | 物质科学 | 专业多图 | **phys-honeycomb-pressure-001**：Recover paired pressure measurements from a buckled elastomeric honeycomb |
-| [`phys-photoelastic-stress-001`](tasks/phys-photoelastic-stress-001/instruction.md) | 物质科学 | 静音视频 | **phys-photoelastic-stress-001**：Ordering 8 shuffled crossed-polarizer photoelastic macro samples of a V-notched beam by strictly ascending applied bending load |
-| [`phys-pour-volume-001`](tasks/phys-pour-volume-001/instruction.md) | 物质科学 | 静音视频 | **phys-pour-volume-001**：Silent visual liquid flow-rate integration and hidden poured water mass estimation |
-| [`phys-pour-volume-002`](tasks/phys-pour-volume-002/instruction.md) | 物质科学 | 静音视频 | **phys-pour-volume-002**：Estimate the volume of water poured into a cup from a silent video |
-| [`phys-windtunnel-wake-001`](tasks/phys-windtunnel-wake-001/instruction.md) | 物质科学 | 静音视频 | **phys-windtunnel-wake-001**：Inverting hidden upstream airfoil aerodynamic configuration and stall state from occluded wind-tunnel downstream smoke wakes |
-| [`sport-badminton-tension-001`](tasks/sport-badminton-tension-001/instruction.md) | 竞技体育 | 视听融合 | **sport-badminton-tension-001**：Ordering 7 live indoor badminton smash audiovisual clips by strictly ascending racket string tension (11 lbs to 31 lbs) |
-| [`sport-cueball-leave-001`](tasks/sport-cueball-leave-001/instruction.md) | 竞技体育 | 静音视频 | **sport-cueball-leave-001**：High-speed continuous cue-ball spin positioning and final resting (x, y) prediction from mid-approach truncated pro snooker shots |
-| [`sport-snooker-multicushion-001`](tasks/sport-snooker-multicushion-001/instruction.md) | 竞技体育 | 静音视频 | **sport-snooker-multicushion-001**：Early-truncated real-match snooker shot outcome prediction (6 pockets + miss) |
-| [`sport-tennis-serve-001`](tasks/sport-tennis-serve-001/instruction.md) | 竞技体育 | 视听融合 | **sport-tennis-serve-001**：Early-truncated Full-HD (1920x980) real indoor tennis serve video + 48kHz native court audio predicting Hawk-Eye far-court bounce coordinates before ball landing |
-| [`trans-f1-speed-001`](tasks/trans-f1-speed-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-f1-speed-001**：First-person race car visual odometry instantaneous speed estimation |
-| [`trans-fpv-heading-001`](tasks/trans-fpv-heading-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-fpv-heading-001**：First-person fixed-wing FPV 3D visual odometry cumulative heading integration |
-| [`trans-rail-speed-001`](tasks/trans-rail-speed-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-rail-speed-001**：Estimate five trackside radar speed readings from passing trains with known gauge and two reference passes |
-| [`trans-rally-speed-001`](tasks/trans-rally-speed-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-rally-speed-001**：Monocular instantaneous vehicle speed on two unpaved rally stages |
-| [`trans-rally-speed-002`](tasks/trans-rally-speed-002/instruction.md) | 交通与航空航天 | 静音视频 | **trans-rally-speed-002**：Monocular instantaneous vehicle speed on a continuous mountain rally stage |
-| [`trans-rover-slip-001`](tasks/trans-rover-slip-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-rover-slip-001**：Match rover wheel motion to instrumented slip records |
-| [`trans-uav-gravity-accel-001`](tasks/trans-uav-gravity-accel-001/instruction.md) | 交通与航空航天 | 静音视频 | **trans-uav-gravity-accel-001**：Monocular uncalibrated UAV gravity-anchored 3D metric horizontal acceleration inversion across 10 indoor flight clips (EuRoC MAV Vicon + IMU ground truth) |
+| [`bio-watermelon-ripeness-001`](tasks/bio-watermelon-ripeness-001/instruction.md) | 生物与农食 | 视听融合 | Audio-visual ripeness classification of 6 field watermelons from synchronized hand-tap kinematics and acoustic cavity resonance |
+| [`comm-airwrite-kanji-001`](tasks/comm-airwrite-kanji-001/instruction.md) | 语言与人机交互 | 静音视频 | Recover five handwritten Han characters from finger motion in the air |
+| [`comm-cw-keyer-001`](tasks/comm-cw-keyer-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent International Morse Code (CW) message decoding from macro dual-lever iambic paddle finger and contact-arm micro-motion (~19.2 WPM) |
+| [`comm-lipread-address-en-001`](tasks/comm-lipread-address-en-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent continuous English lip reading from a public address |
+| [`comm-lipread-address-fr-001`](tasks/comm-lipread-address-fr-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent continuous French lip reading from a public address |
+| [`comm-lipread-debate-001`](tasks/comm-lipread-debate-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent fast-paced Mandarin Chinese lip reading from public debate |
+| [`comm-lipread-jp-001`](tasks/comm-lipread-jp-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent natural-speed Japanese lip reading from public TV drama |
+| [`comm-lipread-news-001`](tasks/comm-lipread-news-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent Mandarin Chinese lip reading from public broadcast |
+| [`comm-lipread-ted-en-001`](tasks/comm-lipread-ted-en-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent natural-speed English lip reading from public TED talk |
+| [`comm-lipread-vertical-zh-001`](tasks/comm-lipread-vertical-zh-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent natural-speed Mandarin lip reading from vertical news video |
+| [`comm-morse-paddle-001`](tasks/comm-morse-paddle-001/instruction.md) | 语言与人机交互 | 静音视频 | Silent visual decoding of 12 International Morse Code characters keyed via Iambic Mode B dual-paddle squeeze keying from fixed 30fps hand close-ups |
+| [`comm-penbarrel-audio-001`](tasks/comm-penbarrel-audio-001/instruction.md) | 语言与人机交互 | 视听融合 | Recover the handwriting |
+| [`comm-penbarrel-audio-002`](tasks/comm-penbarrel-audio-002/instruction.md) | 语言与人机交互 | 视听融合 | Recover the handwriting |
+| [`comm-pentail-write-001`](tasks/comm-pentail-write-001/instruction.md) | 语言与人机交互 | 静音视频 | Hidden cursive English handwriting recovery solely from lower pen-barrel and hand kinematics |
+| [`comm-phone-back-001`](tasks/comm-phone-back-001/instruction.md) | 语言与人机交互 | 静音视频 | Recover the phone entry |
+| [`comm-phone-back-002`](tasks/comm-phone-back-002/instruction.md) | 语言与人机交互 | 静音视频 | Recover the phone entry |
+| [`comm-qwerty-blind-001`](tasks/comm-qwerty-blind-001/instruction.md) | 语言与人机交互 | 静音视频 | High-speed silent blind QWERTY mechanical keyboard typing decoding |
+| [`comm-signlang-news-001`](tasks/comm-signlang-news-001/instruction.md) | 语言与人机交互 | 静音视频 | Continuous Chinese Sign Language (CSL) translation from public TV broadcast |
+| [`forensics-coin-ping-001`](tasks/forensics-coin-ping-001/instruction.md) | 安全取证与鉴真 | 视听融合 | Physical precious-metal coin acoustic ping authentication distinguishing 4 genuine silver coins from 4 counterfeit base-metal replicas |
+| [`forensics-keystroke-acoustic-001`](tasks/forensics-keystroke-acoustic-001/instruction.md) | 安全取证与鉴真 | 视听融合 | Recover 15 random English words typed on an occluded mechanical keyboard using a 14-word acoustic calibration segment, 48 kHz keystroke audio, and lower wrist-edge cues. |
+| [`game-dice-cup-001`](tasks/game-dice-cup-001/instruction.md) | 棋牌与魔术游艺 | 视听融合 | Predict the final upper face |
+| [`game-dice-cup-002`](tasks/game-dice-cup-002/instruction.md) | 棋牌与魔术游艺 | 视听融合 | Predict the final upper face |
+| [`game-dice-cup-003`](tasks/game-dice-cup-003/instruction.md) | 棋牌与魔术游艺 | 视听融合 | Predict the final upper faces |
+| [`game-dice-cup-004`](tasks/game-dice-cup-004/instruction.md) | 棋牌与魔术游艺 | 视听融合 | Predict the final upper faces by die type |
+| [`game-hitbox-combo-001`](tasks/game-hitbox-combo-001/instruction.md) | 棋牌与魔术游艺 | 静音视频 | Match 8 silent 60fps overhead HitBox all-button fighting-game handcam clips (zero LEDs, uniform 3.60s duration) to 12 candidate combo-trial recipes (8 matches + 4 distractors) |
+| [`geo-blast-distance-001`](tasks/geo-blast-distance-001/instruction.md) | 建筑与地球科学 | 视听融合 | Acoustic-visual propagation ranging (in meters) across 6 real-time distant quarry blast, demolition, and volcanic eruption field recordings |
+| [`geo-geoloc-dslr-001`](tasks/geo-geoloc-dslr-001/instruction.md) | 建筑与地球科学 | 专业多图 | Zero-text, zero-landmark global geological and terrain geolocation from 5 EXIF-stripped 2048px original DSLR photographs across 5 continents |
+| [`geo-geolocation-001`](tasks/geo-geolocation-001/instruction.md) | 建筑与地球科学 | 静音视频 | Geolocate the camera in a rainy parking area from a silent handheld video |
+| [`geo-hydraulic-jump-001`](tasks/geo-hydraulic-jump-001/instruction.md) | 建筑与地球科学 | 静音视频 | Order 7 laboratory open-channel hydraulic jumps by inflow Froude number (Fr1 = 2.71-10.0) and invert conjugate depth ratios via Belanger's equation. |
+| [`geo-shaketable-drift-001`](tasks/geo-shaketable-drift-001/instruction.md) | 建筑与地球科学 | 静音视频 | Ordering 7 shuffled SDOF shake-table runs by excitation frequency, estimating each run's Hz, and identifying the resonance run of each model building |
+| [`geo-tile-hollow-001`](tasks/geo-tile-hollow-001/instruction.md) | 建筑与地球科学 | 视听融合 | Tool-conditioned audio-visual classification of 10 ceramic floor/patio tile tapping clips as solid bonded vs hollow debonded |
+| [`ind-composite-tap-001`](tasks/ind-composite-tap-001/instruction.md) | 工业制造 | 视听融合 | Spatial-acoustic NDT coin-tap inspection of an aircraft composite wing to classify 8 unmarked surface coordinates as solid bonded vs hollow/delaminated |
+| [`ind-machine-fault-av-001`](tasks/ind-machine-fault-av-001/instruction.md) | 工业制造 | 视听融合 | Audio-visual mechanical fault diagnosis from open-engine-bay 48 kHz real-camera footage with matched post-repair normal controls |
+| [`ind-mig-welding-001`](tasks/ind-mig-welding-001/instruction.md) | 工业制造 | 视听融合 | Audio-visual GMAW (MIG) welding arc diagnostics classifying 8 meter-cropped live welds across three instrumented arc-voltage regimes |
+| [`ind-pulley-phase-001`](tasks/ind-pulley-phase-001/instruction.md) | 工业制造 | 视听融合 | Audio-visual rotary fault diagnostics to infer rotation direction, clicks-per-revolution harmonic order, lug trigger phase mod 72 deg, and instantaneous RPM across 5 strokes |
+| [`music-erhu-silent-001`](tasks/music-erhu-silent-001/instruction.md) | 音乐与声学 | 静音视频 | Silent fretless erhu visual-to-note transcription |
+| [`music-guitar-rollingshutter-001`](tasks/music-guitar-rollingshutter-001/instruction.md) | 音乐与声学 | 静音视频 | Silent guitar pitch sequence transcription from rolling-shutter string standing waves |
+| [`music-guitar-tab-001`](tasks/music-guitar-tab-001/instruction.md) | 音乐与声学 | 静音视频 | Silent guitar tablature across string changes and position shifts |
+| [`music-guitar-tab-002`](tasks/music-guitar-tab-002/instruction.md) | 音乐与声学 | 静音视频 | Silent classical guitar tablature with independent bass and melody |
+| [`music-pen-click-song-001`](tasks/music-pen-click-song-001/instruction.md) | 音乐与声学 | 静音视频 | Identify a tune from silent pen-button presses |
+| [`music-penbeat-silent-001`](tasks/music-penbeat-silent-001/instruction.md) | 音乐与声学 | 静音视频 | Transcribe two-pen percussion from silent video |
+| [`music-piano-silent-001`](tasks/music-piano-silent-001/instruction.md) | 音乐与声学 | 静音视频 | Silent acoustic piano visual-to-note transcription |
+| [`music-piano-silent-002`](tasks/music-piano-silent-002/instruction.md) | 音乐与声学 | 静音视频 | Silent two-hand grand piano transcription from an oblique angle |
+| [`music-piano-silent-003`](tasks/music-piano-silent-003/instruction.md) | 音乐与声学 | 静音视频 | Silent two-hand piano transcription across a change in accompaniment |
+| [`music-polyphonic-av-001`](tasks/music-polyphonic-av-001/instruction.md) | 音乐与声学 | 视听融合 | Multi-instrument polyphonic audio-visual disentanglement and target-player chromatic pitch/rest binding across 10 string-quartet excerpts (48 kHz native mono mix, strict zero-face 2x2 grid) |
+| [`music-ripple-song-001`](tasks/music-ripple-song-001/instruction.md) | 音乐与声学 | 静音视频 | Identify a song and its excerpt from silent water ripples |
+| [`music-ripple-song-002`](tasks/music-ripple-song-002/instruction.md) | 音乐与声学 | 静音视频 | Identify a song and its excerpt from silent water ripples |
+| [`phys-balloon-count-001`](tasks/phys-balloon-count-001/instruction.md) | 物质科学 | 视听融合 | Count the objects |
+| [`phys-balloon-count-002`](tasks/phys-balloon-count-002/instruction.md) | 物质科学 | 视听融合 | Count the objects |
+| [`phys-balloon-count-003`](tasks/phys-balloon-count-003/instruction.md) | 物质科学 | 视听融合 | Account for the balls |
+| [`phys-chladni-video-001`](tasks/phys-chladni-video-001/instruction.md) | 物质科学 | 静音视频 | Ordering 8 Full-HD live vibrating copper-plate Chladni standing-wave video clips by strictly ascending resonant excitation frequency (534 Hz to 4828 Hz) |
+| [`phys-fluid-flow-001`](tasks/phys-fluid-flow-001/instruction.md) | 物质科学 | 静音视频 | Non-monotonic heater wall-temperature inversion across 6 textbook pool-boiling phase-transition regimes (nucleate -> CHF -> transition -> Leidenfrost film boiling) |
+| [`phys-focus-distance-001`](tasks/phys-focus-distance-001/instruction.md) | 物质科学 | 静音视频 | Estimate three horizontal distances |
+| [`phys-hidden-prop-av-001`](tasks/phys-hidden-prop-av-001/instruction.md) | 物质科学 | 视听融合 | Joint audio-visual hidden liquid fill-fraction inversion across 7 mid-pour clips into 3 opaque vessels of differing heights and cavity geometries (48 kHz native acoustics) |
+| [`phys-honeycomb-pressure-001`](tasks/phys-honeycomb-pressure-001/instruction.md) | 物质科学 | 专业多图 | Recover paired pressure measurements from a buckled elastomeric honeycomb |
+| [`phys-photoelastic-stress-001`](tasks/phys-photoelastic-stress-001/instruction.md) | 物质科学 | 静音视频 | Ordering 8 shuffled crossed-polarizer photoelastic macro samples of a V-notched beam by strictly ascending applied bending load |
+| [`phys-pour-volume-001`](tasks/phys-pour-volume-001/instruction.md) | 物质科学 | 静音视频 | Silent visual liquid flow-rate integration and hidden poured water mass estimation |
+| [`phys-pour-volume-002`](tasks/phys-pour-volume-002/instruction.md) | 物质科学 | 静音视频 | Estimate the volume of water poured into a cup from a silent video |
+| [`phys-windtunnel-wake-001`](tasks/phys-windtunnel-wake-001/instruction.md) | 物质科学 | 静音视频 | Inverting hidden upstream airfoil aerodynamic configuration and stall state from occluded wind-tunnel downstream smoke wakes |
+| [`sport-badminton-tension-001`](tasks/sport-badminton-tension-001/instruction.md) | 竞技体育 | 视听融合 | Ordering 7 live indoor badminton smash audiovisual clips by strictly ascending racket string tension (11 lbs to 31 lbs) |
+| [`sport-cueball-leave-001`](tasks/sport-cueball-leave-001/instruction.md) | 竞技体育 | 静音视频 | High-speed continuous cue-ball spin positioning and final resting (x, y) prediction from mid-approach truncated pro snooker shots |
+| [`sport-snooker-multicushion-001`](tasks/sport-snooker-multicushion-001/instruction.md) | 竞技体育 | 静音视频 | Early-truncated real-match snooker shot outcome prediction (6 pockets + miss) |
+| [`sport-tennis-serve-001`](tasks/sport-tennis-serve-001/instruction.md) | 竞技体育 | 视听融合 | Early-truncated Full-HD (1920x980) real indoor tennis serve video + 48kHz native court audio predicting Hawk-Eye far-court bounce coordinates before ball landing |
+| [`trans-f1-speed-001`](tasks/trans-f1-speed-001/instruction.md) | 交通与航空航天 | 静音视频 | First-person race car visual odometry instantaneous speed estimation |
+| [`trans-fpv-heading-001`](tasks/trans-fpv-heading-001/instruction.md) | 交通与航空航天 | 静音视频 | First-person fixed-wing FPV 3D visual odometry cumulative heading integration |
+| [`trans-rail-speed-001`](tasks/trans-rail-speed-001/instruction.md) | 交通与航空航天 | 静音视频 | Estimate five trackside radar speed readings from passing trains with known gauge and two reference passes |
+| [`trans-rally-speed-001`](tasks/trans-rally-speed-001/instruction.md) | 交通与航空航天 | 静音视频 | Monocular instantaneous vehicle speed on two unpaved rally stages |
+| [`trans-rally-speed-002`](tasks/trans-rally-speed-002/instruction.md) | 交通与航空航天 | 静音视频 | Monocular instantaneous vehicle speed on a continuous mountain rally stage |
+| [`trans-rover-slip-001`](tasks/trans-rover-slip-001/instruction.md) | 交通与航空航天 | 静音视频 | Match rover wheel motion to instrumented slip records |
+| [`trans-uav-gravity-accel-001`](tasks/trans-uav-gravity-accel-001/instruction.md) | 交通与航空航天 | 静音视频 | Monocular uncalibrated UAV gravity-anchored 3D metric horizontal acceleration inversion across 10 indoor flight clips (EuRoC MAV Vicon + IMU ground truth) |
 
 </details>
 
@@ -310,6 +337,7 @@ harbor run -p tasks/ -a oracle -n 4
 - **官方网站：** https://vision-last-exam.github.io/
 - **榜单：** https://vision-last-exam.github.io/leaderboard/
 - **GitHub：** https://github.com/vision-last-exam/vision-last-exam
+- **Hugging Face 资源库：** https://huggingface.co/datasets/vision-last-exam/vle-assets
 - **X（推特）：** https://x.com/kuro_xiro/status/2135800386695176261
 - **小红书：** https://xhslink.com/o/AOYCCyjJz03
 - **论文：** Coming soon
@@ -326,4 +354,4 @@ harbor run -p tasks/ -a oracle -n 4
 
 本群 🈲 **发布广告、招聘信息等**，需要发布社区合作、活动通知或其他推广内容，请先私信群主与管理员确认。
 
-👏 社区面向开发者**长期开放任务贡献**，参与方式与署名说明详见 [docs/CONTRIBUTING_zh.md](docs/CONTRIBUTING_zh.md)，项目 git clone 地址：`git clone https://github.com/vision-last-exam/vision-last-exam`。
+👏 社区面向开发者**长期开放任务贡献**，参与方式与署名说明详见 [docs/CONTRIBUTING_zh.md](docs/CONTRIBUTING_zh.md)。

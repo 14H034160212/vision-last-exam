@@ -107,7 +107,7 @@ harbor run -p tasks/<task-id> --agent oracle     # must score 1.0
 harbor run -p tasks/<task-id> --agent nop        # must score 0.0
 ```
 
-For new tasks, include a **positioning & novelty note** (`domain`, `capability`, and difference from existing tasks), a **3–4 sentence `Solvability Reason`**, and airgapped failure logs with brief attribution from **>= 1 flagship frontier model** (`Claude Opus 5.6 xhigh` or `GPT-6.3 Astra xhigh`, in the PR body or `authoring/`) confirming failures stem from visual or reasoning limits rather than prompt ambiguity.
+For new tasks, include a **positioning & novelty note** (`domain`, `capability`, and difference from existing tasks), a **3–4 sentence `Solvability Reason`**, the **independent objective Ground Truth provenance**, and airgapped failure logs with brief attribution from **>= 1 flagship frontier model** (`Claude Opus 5.6 xhigh` or `GPT-6.3 Astra xhigh`, in the PR body or `authoring/`) confirming failures stem from visual or reasoning limits rather than prompt ambiguity.
 
 ## 2. Fixing Existing Tasks (`task-fix`)
 
@@ -119,7 +119,7 @@ For new tasks, include a **positioning & novelty note** (`domain`, `capability`,
 
 ## 3. Review & Release Flow
 
-1. **Automated checks:** Opening or updating a PR automatically applies `new-task`, `task-fix`, or `infra`, runs static validation and `harbor==0.31.0` `oracle`/`nop` trials, and updates the sticky overview card. First-time fork PRs require maintainer approval in GitHub Actions before CI executes; draft PRs and `infra`-only PRs do not enter task reviewer routing. Reviewers are not notified until all automated checks pass.
+1. **Automated checks & AI-assisted initial triage:** Opening or updating a PR automatically applies `new-task`, `task-fix`, or `infra`, runs static validation and `harbor==0.31.0` `oracle`/`nop` trials, and updates the sticky overview card. Draft PRs and `infra`-only PRs do not enter task reviewer routing. To keep review turnaround responsive as community submissions scale, maintainers also kindly use an **AI-assisted initial checklist** on some new-task PRs to help surface missing submission materials (such as baseline failure logs, `Solvability Reason`, or verifier edge cases) before assigning reviewers. This is strictly a lightweight triage aid—never a closed automated rejection loop: if any automated note seems mistaken or already addressed, simply reply on the PR and a maintainer will step in. All substantive evaluation, media inspection, and acceptance decisions remain human-led.
 2. **Two-reviewer sign-off (`2 / 2`):** Once CI passes, the PR receives the `waiting-on-reviewer` label and is assigned to 2 domain reviewers from `.github/reviewers.toml`. Pushing a new commit re-runs CI and requires fresh review confirmation on the latest head commit. Upon receiving 2 eligible reviewer approvals on the current head commit, the PR transitions to `ready-to-merge`: `task-fix` repairs merge into `main` via `Squash and merge`, while new tasks are merged by maintainers into the **`v0.2` pre-release staging branch** (merging the paired HF Dataset PR alongside if the task uses `> 30 MiB` media) so `main` stays frozen at the current official release (`v0.1`).
 3. **Batched releases:** New tasks merged into the `v0.2` staging branch undergo scheduled full-model leaderboard evaluation and final release curation; selected high-quality tasks are then promoted into `main` alongside an updated `registry.json` and an official GitHub Release.
 

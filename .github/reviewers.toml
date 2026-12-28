@@ -6,17 +6,25 @@
 # review requests. The PR author is automatically excluded from assignment.
 
 reviewers_per_pr = 2
+# Staged review: assign 1 primary reviewer initially; auto-assign the 2nd reviewer
+# once 1/2 approval is received so early bounces do not consume a 2nd reviewer slot.
+initial_reviewers_per_pr = 1
 required_approvals = 2
 
 # Phase 1: auto-assign reviewers only for existing-task repairs (`task-fix`).
 # Add "new-task" here when ready to open the v0.2 new-task review queue.
 auto_assign_categories = ["task-fix", "new-task"]
 
-# Shared reviewer pool (hashed evenly across all domains; edit this single line to add/remove reviewers)
-default = ["bijiaxihh", "joeyyhu", "Qiming-Zhu", "rosierao", "hongxing-pan"]
+# Shared reviewer pool (fallback when a category pool is not explicitly overridden)
+default = ["bijiaxihh", "joeyyhu", "Qiming-Zhu", "rosierao", "hongxing-pan", "lijm48"]
 
 # Maintainers auto-assigned as PR Assignee (triggers GitHub email notification) once a PR reaches `ready-to-merge`
 merge_maintainers = ["YihDu"]
+
+# Per-category reviewer pools (`bijiaxihh` focuses on task-fix & design-todo, excluded from new-task auto-assignment)
+[categories]
+task-fix = ["bijiaxihh", "joeyyhu", "Qiming-Zhu", "rosierao", "hongxing-pan", "lijm48"]
+new-task = ["joeyyhu", "Qiming-Zhu", "rosierao", "hongxing-pan", "lijm48"]
 
 # Optional per-domain overrides (leave empty to route evenly via `default`)
 [domains]

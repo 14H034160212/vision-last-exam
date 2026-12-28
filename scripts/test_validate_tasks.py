@@ -106,6 +106,20 @@ class ValidateTasksTests(unittest.TestCase):
             self.assertEqual(errs, [])
             self.assertEqual(warns, [])
 
+    def test_multi_image_requires_audio_removed_even_without_media_probe(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            task = populate_valid_task(Path(td))
+            config = task / "task.toml"
+            config.write_text(config.read_text(encoding="utf-8").replace(
+                "audio_removed = true", "audio_removed = false"
+            ), encoding="utf-8")
+            for check_media in (False, True):
+                with self.subTest(check_media=check_media):
+                    errors, _ = vt.validate_task(
+                        task, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=check_media
+                    )
+                    self.assertIn("modality='multi_image' requires audio_removed = true", errors)
+
     def test_catches_structural_code_and_leak_violations(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             t = populate_valid_task(Path(td))
@@ -429,6 +443,47 @@ class ValidateTasksTests(unittest.TestCase):
             # 1.0 + 0.25 + 0.25 + 0.0 (capped at 1.5 globally) split across 2 co-authors => 0.75 each
             self.assertEqual(pts["alice"], 0.75)
             self.assertEqual(pts["bob"], 0.75)
+
+    def test_new_task_rejects_synthetic_source_and_prompt_gt_leak(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            t = populate_valid_task(Path(td))
+            cfg = t / "task.toml"
+            cfg.write_text(cfg.read_text(encoding="utf-8").replace('source_platform = "zenodo"', 'source_platform = "synthetic"'), encoding="utf-8")
+            ans = {"tags": {"v1": "jade", "v2": "pink", "v3": "jade", "v4": "pink"}}
+            (t / "solution" / "solve.sh").write_text(
+                "#!/usr/bin/env bash\ncat <<'EOF' > /workspace/answer.json\n" + json.dumps(ans) + "\nEOF\n",
+                encoding="utf-8",
+            )
+            (t / "instruction.md").write_text(
+                'Format:\n```json\n{"tags": {"v1": "jade", "v2": "pink"}}\n```\n',
+                encoding="utf-8",
+            )
+            errs, warns = vt.validate_task(t, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
+            self.assertTrue(any("cannot be synthetic or placeholder" in e for e in errs), errs)
+            self.assertTrue(any("literally matches ground-truth labels" in e for e in errs), errs)
+            self.assertTrue(any("strictly periodic categorical label sequence" in w for w in warns), warns)
+            # Frozen v0.1 tasks remain exempt from new-task anti-slop errors
+            errs_f, _ = vt.validate_task(
+                t, frozen_tasks={t.name: {"git_tree": "abc"}}, source_idx={}, bigram_idx={}, check_media=False
+            )
+            self.assertFalse(any("cannot be synthetic or placeholder" in e for e in errs_f))
+            self.assertFalse(any("literally matches ground-truth labels" in e for e in errs_f))
+
+    def test_near_static_video_emits_warning(self) -> None:
+        warns: list[str] = []
+        fake_proc = mock.Mock(returncode=0, stdout=bytes([120] * (256 * 4)))
+        with mock.patch("shutil.which", return_value="/usr/bin/ffmpeg"), mock.patch("subprocess.run", return_value=fake_proc):
+            vt.check_near_static_video(Path("clip.mp4"), "environment/assets/clip.mp4", 5.0, warns)
+        self.assertEqual(len(warns), 1)
+        self.assertIn("appears nearly static", warns[0])
+
+        warns_dyn: list[str] = []
+        dyn_bytes = bytes([10] * 256 + [200] * 256 + [40] * 256 + [220] * 256)
+        with mock.patch("shutil.which", return_value="/usr/bin/ffmpeg"), mock.patch(
+            "subprocess.run", return_value=mock.Mock(returncode=0, stdout=dyn_bytes)
+        ):
+            vt.check_near_static_video(Path("clip.mp4"), "environment/assets/clip.mp4", 5.0, warns_dyn)
+        self.assertEqual(warns_dyn, [])
 
 if __name__ == "__main__":
     unittest.main()

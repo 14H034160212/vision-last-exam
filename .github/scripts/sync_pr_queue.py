@@ -16,6 +16,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -26,6 +27,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 REVIEWERS_CONFIG = REPO_ROOT / ".github" / "reviewers.toml"
 REGISTRY_PATH = REPO_ROOT / "registry.json"
 STICKY_MARKER = "<!-- vle-pr-status -->"
+AI_BOUNCE_MARKER_PREFIX = "<!-- vle-ai-prescreen-v1-bounce:"
+AI_SKIP_LABEL = "skip-ai-prescreen"
 
 CANONICAL_LABELS = {
     "new-task": ("0E8A16", "Community contribution adding a new Harbor task"),
@@ -99,6 +102,10 @@ def configured_reviewer_logins() -> set[str]:
     for u in cfg.get("default") or []:
         if str(u).strip():
             handles.add(str(u).strip().lower())
+    for pool in (cfg.get("categories") or {}).values():
+        for u in pool or []:
+            if str(u).strip():
+                handles.add(str(u).strip().lower())
     for pool in (cfg.get("domains") or {}).values():
         for u in pool or []:
             if str(u).strip():
@@ -106,11 +113,13 @@ def configured_reviewer_logins() -> set[str]:
     return handles
 
 
-def reviewer_policy() -> tuple[int, int]:
+def reviewer_policy() -> tuple[int, int, int]:
     cfg = load_reviewer_config()
     per_pr = max(1, int(cfg.get("reviewers_per_pr", 1)))
     req_approvals = max(1, int(cfg.get("required_approvals", 1)))
-    return per_pr, req_approvals
+    raw_initial = cfg.get("initial_reviewers_per_pr")
+    initial_per_pr = per_pr if raw_initial is None else max(1, min(per_pr, int(raw_initial)))
+    return per_pr, req_approvals, initial_per_pr
 
 
 def auto_assign_categories() -> set[str]:
@@ -209,6 +218,7 @@ def pick_reviewers(
     pr_number: int,
     count: int | None = 1,
     exclude: set[str] | None = None,
+    category: str | None = None,
 ) -> list[str]:
     if count is not None and count <= 0:
         return []
@@ -216,7 +226,9 @@ def pick_reviewers(
     if not cfg:
         return []
     prefix = task_id.split("-")[0]
-    raw_pool: list[str] = list(cfg.get("domains", {}).get(prefix) or []) + list(cfg.get("default") or [])
+    cat_pool = list((cfg.get("categories") or {}).get(category or "") or [])
+    base_pool = cat_pool if cat_pool else list(cfg.get("default") or [])
+    raw_pool: list[str] = list(cfg.get("domains", {}).get(prefix) or []) + base_pool
     excluded = {pr_author.lower()} | {u.lower() for u in (exclude or set())}
     candidates: list[str] = []
     seen: set[str] = set()
@@ -337,10 +349,11 @@ def latest_human_review_state(
     head_sha: str,
     required_approvals: int = 1,
     eligible_roster: set[str] | None = None,
-) -> tuple[str | None, int, list[str], list[str]]:
+) -> tuple[str | None, int, list[str], list[str], list[str]]:
     reviews = gh_api(f"repos/{repo}/pulls/{pr_number}/reviews?per_page=100", paginate=True) or []
     roster = eligible_roster if eligible_roster is not None else configured_reviewer_logins()
     latest_by_user: dict[str, tuple[str, str]] = {}
+    stale_roster_by_user: dict[str, str] = {}
     for r in reviews:  # type: ignore[union-attr]
         user = (r.get("user") or {}).get("login") or ""
         utype = (r.get("user") or {}).get("type") or ""
@@ -353,17 +366,24 @@ def latest_human_review_state(
         if low not in roster and assoc not in ELIGIBLE_ASSOCIATIONS:
             continue
         if state in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
-            if state == "DISMISSED" or r.get("commit_id") != head_sha:
+            if state == "DISMISSED":
                 latest_by_user.pop(low, None)
+                stale_roster_by_user.pop(low, None)
+            elif r.get("commit_id") != head_sha:
+                latest_by_user.pop(low, None)
+                if low in roster:
+                    stale_roster_by_user[low] = user
             else:
                 latest_by_user[low] = (user, state)
+                stale_roster_by_user.pop(low, None)
     approvers = [u for u, st in latest_by_user.values() if st == "APPROVED"]
     decisive_users = [u for u, _ in latest_by_user.values()]
+    stale_reviewers = list(stale_roster_by_user.values())
     if any(st == "CHANGES_REQUESTED" for _, st in latest_by_user.values()):
-        return "CHANGES_REQUESTED", len(approvers), approvers, decisive_users
+        return "CHANGES_REQUESTED", len(approvers), approvers, decisive_users, stale_reviewers
     if len(approvers) >= required_approvals:
-        return "APPROVED", len(approvers), approvers, decisive_users
-    return None, len(approvers), approvers, decisive_users
+        return "APPROVED", len(approvers), approvers, decisive_users, stale_reviewers
+    return None, len(approvers), approvers, decisive_users, stale_reviewers
 
 
 def fetch_remote_task_toml(repo: str, head_sha: str, task_id: str) -> dict | None:
@@ -375,6 +395,96 @@ def fetch_remote_task_toml(repo: str, head_sha: str, task_id: str) -> dict | Non
     except Exception:
         return None
     return None
+
+
+def missing_new_task_evidence(body: str) -> list[str]:
+    """Return missing mandatory PR-body evidence items for new-task submissions.
+
+    Strips HTML comments first so untouched template placeholders never pass.
+    Checks objective presence of (1) a Solvability Reason explanation and
+    (2) a named frontier/baseline model failure summary (per docs/TASK_DESIGN.md).
+    """
+    cleaned = re.sub(r"<!--.*?-->", "", body or "", flags=re.S).strip()
+    lower = cleaned.lower()
+    missing: list[str] = []
+
+    solv_ok = False
+    solv_match = re.search(
+        r"(?:solvability\s*reason|why\s+solvable|how\s+to\s+solve|solvability|可解性|可解原因)[^\n]*\n?([\s\S]{0,600})",
+        cleaned,
+        re.I,
+    )
+    if solv_match:
+        snippet = re.sub(r"[\s`*_:#\-\[\]()>]+", "", solv_match.group(0))
+        body_tail = re.sub(
+            r"^(?:solvabilityreason|whysolvable|howtosolve|solvability|可解性|可解原因)+",
+            "",
+            snippet,
+            flags=re.I,
+        )
+        if len(body_tail) >= 24 and body_tail.lower() not in {"n/a", "na", "tbd", "todo", "none"}:
+            solv_ok = True
+    if not solv_ok:
+        missing.append(
+            "**Solvability Reason** (3–4 sentences citing decisive frames/regions, derivation chain, and tolerance)"
+        )
+
+    has_model = bool(
+        re.search(
+            r"\b(?:claude|opus|sonnet|gpt[- ]?[456]|astra|gemini|qwen|o[134](?:[- ]?(?:mini|pro|high))?)\b",
+            lower,
+        )
+    )
+    has_fail = bool(
+        re.search(
+            r"\b(?:fail(?:ed|s|ure)?|0/1|0\.0|reward\s*[=:]\s*0|wrong|incorrect|miss(?:ed|es)?|score[sd]?\s*0|airgap(?:ped)?)\b|失败|错误|零分",
+            lower,
+        )
+    )
+    if not (has_model and has_fail):
+        missing.append(
+            "**Frontier Model Failure** (named flagship model + airgapped `reward = 0` failure attribution per `docs/TASK_DESIGN.md` §2.2)"
+        )
+
+    return missing
+
+
+def ai_prescreen_bounce_active(
+    repo: str,
+    pr_number: int,
+    pr_author: str,
+    head_sha: str,
+    current_labels: set[str],
+) -> bool:
+    """Return True if an automated AI pre-screen bounce applies to this exact head SHA.
+
+    Anti-loop guarantee:
+    - Immediately bypassed if `skip-ai-prescreen` label is present.
+    - Matches ONLY a bot/collaborator comment bearing the exact current `head_sha`.
+    - Cleared automatically as soon as the PR author posts a follow-up reply comment
+      or pushes a new commit (changing `head_sha`).
+    """
+    if AI_SKIP_LABEL in current_labels or not head_sha:
+        return False
+    marker = f"{AI_BOUNCE_MARKER_PREFIX}{head_sha} -->"
+    comments = gh_api(f"repos/{repo}/issues/{pr_number}/comments?per_page=100", paginate=True) or []
+    bounce_idx: int | None = None
+    for idx, c in enumerate(comments):  # type: ignore[union-attr]
+        cuser = c.get("user") or {}
+        clogin = str(cuser.get("login") or "").lower()
+        ctype = str(cuser.get("type") or "")
+        assoc = str(c.get("author_association") or "").upper()
+        is_trusted = (clogin == "github-actions[bot]") or (ctype == "Bot") or (assoc in ELIGIBLE_ASSOCIATIONS)
+        if is_trusted and marker in str(c.get("body") or ""):
+            bounce_idx = idx
+    if bounce_idx is None:
+        return False
+    author_low = pr_author.lower()
+    for c in comments[bounce_idx + 1 :]:  # type: ignore[index]
+        clogin = str(((c.get("user") or {}).get("login")) or "").lower()
+        if clogin and clogin == author_low:
+            return False
+    return True
 
 
 def upsert_sticky_overview(
@@ -389,7 +499,10 @@ def upsert_sticky_overview(
     assigned_reviewers: list[str],
     approval_count: int = 0,
     required_approvals: int = 1,
+    staged_review: bool = False,
+    ai_bounce_blocked: bool = False,
     capacity_warning: str = "",
+    missing_evidence: list[str] | None = None,
     dry_run: bool = False,
 ) -> None:
     short_sha = head_sha[:7]
@@ -421,7 +534,12 @@ def upsert_sticky_overview(
         label_title = "Reviewer" if len(assigned_reviewers) == 1 else "Reviewers"
         lines.append(f"| **{label_title}** | {', '.join(f'@{u}' for u in assigned_reviewers)} |")
     if required_approvals > 1:
-        lines.append(f"| **Approvals** | `{approval_count} / {required_approvals}` |")
+        staged_hint = (
+            " _(2nd reviewer auto-assigned after 1/2 approval)_"
+            if staged_review and queue_state == "waiting-on-reviewer" and approval_count == 0 and len(assigned_reviewers) < required_approvals
+            else ""
+        )
+        lines.append(f"| **Approvals** | `{approval_count} / {required_approvals}`{staged_hint} |")
     if capacity_warning:
         lines.append(f"| **Routing Notice** | {capacity_warning} |")
 
@@ -446,6 +564,18 @@ def upsert_sticky_overview(
         lines.append("| **Merge Target** | `main` (`v0.1.x` frozen-baseline repair) |")
     elif category_label == "new-task":
         lines.append("| **Merge Target** | `v0.2` (switch PR base to `v0.2` before merge) |")
+        if missing_evidence:
+            lines.append(
+                "| **Pre-Screen Gate** | ❌ Missing PR evidence: "
+                + "; ".join(missing_evidence)
+                + " — edit the PR description above to auto-resume routing (no CI re-run needed) |"
+            )
+        elif ai_bounce_blocked:
+            lines.append(
+                "| **Pre-Screen Gate** | ⏸️ AI pre-screen checklist posted above — push an update or reply to route directly to a human reviewer |"
+            )
+        else:
+            lines.append("| **Pre-Screen Gate** | ✅ PR evidence present (Solvability + Frontier failure) |")
 
     lines.extend(
         [
@@ -479,6 +609,22 @@ def upsert_sticky_overview(
             gh_api(f"repos/{repo}/issues/{pr_number}/comments", method="POST", payload={"body": body})
 
 
+def clear_design_hold_queue(
+    repo: str,
+    pr_number: int,
+    pr_author: str,
+    pr: dict,
+    labels: set[str],
+    dry_run: bool,
+) -> None:
+    """Remove stale routing when design review is on hold."""
+    assignees = {u["login"] for u in (pr.get("assignees") or []) if u.get("login")}
+    sync_merge_assignees(repo, pr_number, pr_author, assignees, target_state=None, dry_run=dry_run)
+    if any(lbl in labels for lbl in QUEUE_LABELS):
+        set_queue_state(repo, pr_number, labels, target_state=None, dry_run=dry_run)
+    print(f"PR #{pr_number} is held under design-todo; skipping reviewer routing.")
+
+
 def handle_pr(
     repo: str,
     pr_number: int,
@@ -504,13 +650,7 @@ def handle_pr(
         return
 
     if "design-todo" in current_labels:
-        hold_assignees = {u["login"] for u in (pr.get("assignees") or []) if u.get("login")}
-        sync_merge_assignees(repo, pr_number, pr_author, hold_assignees, target_state=None, dry_run=dry_run)
-        if any(lbl in current_labels for lbl in QUEUE_LABELS):
-            print(f"PR #{pr_number} is held under design-todo; clearing stale queue labels.")
-            set_queue_state(repo, pr_number, current_labels, target_state=None, dry_run=dry_run)
-        else:
-            print(f"PR #{pr_number} is held under design-todo; skipping reviewer routing.")
+        clear_design_hold_queue(repo, pr_number, pr_author, pr, current_labels, dry_run)
         return
 
     head_sha = (pr.get("head") or {}).get("sha") or ""
@@ -561,11 +701,11 @@ def handle_pr(
         remove_cat = []
     extra_labels = [category_label] if category_label else []
 
-    reviewers_per_pr, required_approvals = reviewer_policy()
+    reviewers_per_pr, required_approvals, initial_reviewers_per_pr = reviewer_policy()
     roster = configured_reviewer_logins()
 
     ci_conclusion, ci_run_url = latest_pr_ci(repo, pr)
-    verdict, approval_count, approvers, decisive_users = latest_human_review_state(
+    verdict, approval_count, approvers, decisive_users, stale_reviewers = latest_human_review_state(
         repo,
         pr_number,
         pr_author,
@@ -573,20 +713,6 @@ def handle_pr(
         required_approvals=required_approvals,
         eligible_roster=roster,
     )
-    if ci_conclusion is None:
-        target = "waiting-on-author" if verdict == "CHANGES_REQUESTED" else None
-    elif ci_conclusion != "success":
-        target = "waiting-on-author"
-    else:
-        if event_kind == "review_requested" and verdict != "APPROVED":
-            target = "waiting-on-reviewer"
-        elif verdict == "APPROVED":
-            target = "ready-to-merge"
-        elif verdict == "CHANGES_REQUESTED":
-            target = "waiting-on-author"
-        else:
-            target = "waiting-on-reviewer"
-
     # Re-read PR right before mutating to guard against head advancement or draft toggle.
     current = gh_api(f"repos/{repo}/pulls/{pr_number}")
     if (
@@ -599,8 +725,54 @@ def handle_pr(
         return
 
     current_labels = {lbl["name"] for lbl in (current.get("labels") or [])}
+    if "design-todo" in current_labels:
+        clear_design_hold_queue(repo, pr_number, pr_author, current, current_labels, dry_run)
+        return
+
     current_assignees = {u["login"] for u in (current.get("assignees") or []) if u.get("login")}
     requested_reviewers = [u["login"] for u in (current.get("requested_reviewers") or [])]
+
+    missing_evidence: list[str] = []
+    if category_label == "new-task":
+        missing_evidence = missing_new_task_evidence(str(current.get("body") or ""))
+
+    borderline = (
+        ci_conclusion == "success" and verdict == "APPROVED" and "v0.2-borderline" in current_labels
+    )
+    # Gate unassigned new-task PRs missing mandatory PR-body evidence before consuming reviewer slots.
+    # Never strip already-assigned reviewers or already-reviewed PRs mid-flight.
+    evidence_blocked = (
+        category_label == "new-task"
+        and bool(missing_evidence)
+        and not requested_reviewers
+        and verdict is None
+        and not stale_reviewers
+    )
+    ai_bounce_blocked = (
+        category_label == "new-task"
+        and ci_conclusion == "success"
+        and not evidence_blocked
+        and not requested_reviewers
+        and verdict is None
+        and not stale_reviewers
+        and ai_prescreen_bounce_active(repo, pr_number, pr_author, head_sha, current_labels)
+    )
+    if ci_conclusion is None:
+        target = "waiting-on-author" if verdict == "CHANGES_REQUESTED" else None
+    elif ci_conclusion != "success":
+        target = "waiting-on-author"
+    else:
+        if event_kind == "review_requested" and verdict != "APPROVED":
+            target = "waiting-on-reviewer"
+        elif verdict == "APPROVED":
+            # Keep qualified borderline new-task PRs out of ready-to-merge for comparative v0.2 curation.
+            target = None if borderline else "ready-to-merge"
+        elif verdict == "CHANGES_REQUESTED":
+            target = "waiting-on-author"
+        elif evidence_blocked or ai_bounce_blocked:
+            target = "waiting-on-author"
+        else:
+            target = "waiting-on-reviewer"
 
     set_queue_state(
         repo,
@@ -623,7 +795,14 @@ def handle_pr(
     is_assignable_scope = (len(touched_tasks) == 1) or (category_label == "task-fix")
     auto_assign_enabled = (category_label is not None) and (category_label in auto_assign_categories())
     engaged_low = {u.lower() for u in requested_reviewers} | {u.lower() for u in decisive_users}
-    needed_slots = max(0, reviewers_per_pr - len(engaged_low))
+    # Staged assignment: start with `initial_reviewers_per_pr` primary reviewer(s) and
+    # expand up to `reviewers_per_pr` once approvals accumulate (or when multiple prior
+    # roster reviewers already reviewed an earlier commit of this PR).
+    target_slots = min(
+        reviewers_per_pr,
+        max(initial_reviewers_per_pr + approval_count, len(stale_reviewers)),
+    )
+    needed_slots = max(0, target_slots - len(engaged_low))
     newly_requested: list[str] = []
     capacity_warning = ""
 
@@ -634,22 +813,31 @@ def handle_pr(
         and auto_assign_enabled
         and needed_slots > 0
     ):
-        candidates = pick_reviewers(
+        # Prefer re-requesting roster reviewers who already reviewed an earlier commit
+        # so an author push after CHANGES_REQUESTED never spawns a third reviewer.
+        prior_candidates = [
+            u
+            for u in stale_reviewers
+            if u.lower() not in engaged_low and u.lower() != pr_author.lower()
+        ]
+        fresh_candidates = pick_reviewers(
             touched_tasks[0],
             pr_author=pr_author,
             pr_number=pr_number,
             count=None,
-            exclude=engaged_low,
+            exclude=engaged_low | {u.lower() for u in prior_candidates},
+            category=category_label,
         )
+        candidates = prior_candidates + fresh_candidates
         for rev in candidates:
             if len(newly_requested) >= needed_slots:
                 break
             print(f"PR #{pr_number}: CI green -> requesting review from @{rev}")
             if request_single_reviewer(repo, pr_number, rev, dry_run=dry_run):
                 newly_requested.append(rev)
-        if len(engaged_low) + len(newly_requested) < reviewers_per_pr:
+        if len(engaged_low) + len(newly_requested) < target_slots:
             capacity_warning = (
-                f"Only {len(engaged_low) + len(newly_requested)}/{reviewers_per_pr} eligible reviewers assigned "
+                f"Only {len(engaged_low) + len(newly_requested)}/{target_slots} eligible reviewers assigned "
                 "(check `.github/reviewers.toml` & repo collaborator access)"
             )
             print(f"::warning::PR #{pr_number}: {capacity_warning}")
@@ -669,11 +857,14 @@ def handle_pr(
         category_label=category_label,
         ci_conclusion=ci_conclusion,
         ci_run_url=ci_run_url,
-        queue_state=target or "pending-ci",
+        queue_state=target or ("v0.2-borderline" if borderline else "pending-ci"),
         assigned_reviewers=display_reviewers,
         approval_count=approval_count,
         required_approvals=required_approvals,
+        staged_review=(initial_reviewers_per_pr < reviewers_per_pr),
+        ai_bounce_blocked=ai_bounce_blocked,
         capacity_warning=capacity_warning,
+        missing_evidence=missing_evidence,
         dry_run=dry_run,
     )
 

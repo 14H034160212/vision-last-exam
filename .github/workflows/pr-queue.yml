@@ -18,6 +18,11 @@ on:
       pr_number:
         description: "PR number to manually sync queue labels & reviewer assignment"
         required: true
+      run_ai_prescreen:
+        description: "Also run automated AI pre-screen (requires OPENAI_API_KEY repo secret)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   pull-requests: write
@@ -39,6 +44,9 @@ jobs:
           sparse-checkout: |
             .github/reviewers.toml
             .github/scripts/sync_pr_queue.py
+            .agents/skills/vle-review-pr/references/prescreen_rubric.md
+            scripts/ai_prescreen_pr.py
+            scripts/prescreen_media.py
             registry.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -75,6 +83,60 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/pr-meta
+
+      - name: Run automated AI pre-screen (when OPENAI_API_KEY secret is configured)
+        if: >-
+          (github.event_name == 'workflow_run' &&
+           github.event.workflow_run.name == 'ci' &&
+           github.event.workflow_run.event == 'pull_request' &&
+           startsWith(github.event.workflow_run.path, '.github/workflows/ci.yml') &&
+           github.event.workflow_run.conclusion == 'success') ||
+          (github.event_name == 'workflow_dispatch' && github.event.inputs.run_ai_prescreen == 'true')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || secrets.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+          VLE_REVIEW_MODEL: ${{ vars.VLE_REVIEW_MODEL || 'gpt-4o' }}
+          VLE_BLIND_MODEL: ${{ vars.VLE_BLIND_MODEL || 'gpt-4o-mini' }}
+          VLE_SKIP_BLIND: ${{ vars.VLE_SKIP_BLIND || '' }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_PR: ${{ github.event.inputs.pr_number }}
+          WF_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          WF_HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+          WF_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WF_PRS_JSON: ${{ toJson(github.event.workflow_run.pull_requests) }}
+        run: |
+          set -euo pipefail
+          if [ -z "${OPENAI_API_KEY:-}" ]; then
+            echo "OPENAI_API_KEY secret is not configured; skipping automated AI pre-screen."
+            exit 0
+          fi
+
+          ARGS=(--repo "$REPO")
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ARGS+=(--prs "$TARGET_PR")
+          else
+            PR_COUNT=$(echo "$WF_PRS_JSON" | jq 'length')
+            if [ "$PR_COUNT" -eq 1 ]; then
+              PR_NUM=$(echo "$WF_PRS_JSON" | jq -r '.[0].number')
+              ARGS+=(--prs "$PR_NUM")
+            elif [ "$PR_COUNT" -eq 0 ]; then
+              ARGS+=(--ci-head-sha "$WF_HEAD_SHA" --ci-head-repo "$WF_HEAD_REPO" --ci-head-ref "$WF_HEAD_REF")
+            else
+              echo "Ambiguous PR associations; skipping AI pre-screen."
+              exit 0
+            fi
+          fi
+
+          if ! python3 scripts/ai_prescreen_pr.py "${ARGS[@]}" --check-eligible; then
+            echo "PR is not eligible for automated AI pre-screen; proceeding to queue routing."
+            exit 0
+          fi
+
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg || true
+          python3 scripts/ai_prescreen_pr.py "${ARGS[@]}" --apply || \
+            echo "::warning::Automated AI pre-screen failed open; proceeding to human reviewer routing."
 
       - name: Route PR queue state & reviewer
         env:

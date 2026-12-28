@@ -23,6 +23,28 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REGISTRY_PATH = REPO_ROOT / "registry.json"
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+try:
+    import audit_prompt_examples as prompt_audit
+except Exception:  # pragma: no cover - optional helper fallback
+    prompt_audit = None
+
+PLACEHOLDER_SOURCE_TOKENS = {
+    "synthetic",
+    "generated",
+    "simulated",
+    "ai-generated",
+    "rendered",
+    "placeholder",
+    "none",
+    "n/a",
+    "na",
+    "tbd",
+    "todo",
+}
 
 TASK_ID_RE = re.compile(r"^([a-z]+)-[a-z0-9-]+-\d{3}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -373,6 +395,10 @@ def check_media_and_size(
 
         check_av_metadata(info, rel_v, source_id, errors)
 
+        if not is_frozen_v01 and video_streams:
+            dur_val = probed_durations[-1] if probed_durations else 0.0
+            check_near_static_video(vf, rel_v, dur_val, warnings)
+
     total_standalone_audio_streams = 0
     for af in standalone_audios:
         rel_a = af.relative_to(task_dir).as_posix()
@@ -406,6 +432,51 @@ def check_media_and_size(
                     )
             except (TypeError, ValueError):
                 pass
+
+
+def check_near_static_video(
+    video_path: Path,
+    rel_v: str,
+    duration_sec: float,
+    warnings: list[str],
+) -> None:
+    """Warn if a >=2s video has nearly zero pixel motion across evenly spaced frames."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg or duration_sec < 2.0:
+        return
+    sample_fps = min(1.0, 5.0 / max(duration_sec, 2.0))
+    cmd = [
+        ffmpeg,
+        "-v",
+        "error",
+        "-i",
+        str(video_path),
+        "-vf",
+        f"fps={sample_fps:.4f},scale=16:16,format=gray",
+        "-frames:v",
+        "5",
+        "-f",
+        "rawvideo",
+        "-",
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    if proc.returncode != 0 or len(proc.stdout) < 256 * 3:
+        return
+    raw = proc.stdout
+    n_frames = len(raw) // 256
+    frames = [raw[i * 256 : (i + 1) * 256] for i in range(n_frames)]
+    diffs = [
+        sum(abs(a - b) for a, b in zip(frames[i], frames[i + 1])) / 256.0
+        for i in range(len(frames) - 1)
+    ]
+    if diffs and max(diffs) < 0.5:
+        warnings.append(
+            f"{rel_v}: video appears nearly static across sampled frames "
+            f"(max mean pixel diff {max(diffs):.2f}/255); confirm this is a real dynamic video rather than a static image"
+        )
 
 
 def check_code_and_scripts(task_dir: Path, is_frozen_v01: bool, errors: list[str]) -> bool:
@@ -719,14 +790,22 @@ def validate_task(
     audio_removed = meta.get("audio_removed")
     if not isinstance(audio_removed, bool):
         errors.append("[metadata].audio_removed must be a boolean")
-    elif modality == "silent_video" and audio_removed is not True:
-        errors.append("modality='silent_video' requires audio_removed = true")
+    elif modality in ("silent_video", "multi_image") and audio_removed is not True:
+        errors.append(f"modality={modality!r} requires audio_removed = true")
     elif modality == "audio_visual" and audio_removed is not False:
         errors.append("modality='audio_visual' requires audio_removed = false")
 
     for req_key in ("source_platform", "source_id", "source_license", "reward_rule"):
         if not str(meta.get(req_key, "")).strip():
             errors.append(f"[metadata].{req_key} must be non-empty")
+
+    if not is_frozen_v01:
+        for prov_key in ("source_platform", "source_id"):
+            prov_val = str(meta.get(prov_key, "")).strip().lower()
+            if prov_val in PLACEHOLDER_SOURCE_TOKENS:
+                errors.append(
+                    f"[metadata].{prov_key}={meta.get(prov_key)!r} cannot be synthetic or placeholder for new VLE tasks; cite verifiable real-world provenance"
+                )
 
     lic_low = str(meta.get("source_license", "")).strip().lower()
     if any(tok == lic_low or (len(tok) > 4 and tok in lic_low) for tok in FORBIDDEN_LICENSE_TOKENS):
@@ -778,6 +857,19 @@ def validate_task(
             bigram_idx=bigram_idx,
             warnings=warnings,
         )
+        if prompt_audit is not None:
+            pa = prompt_audit.inspect_task(task_dir)
+            if pa.example_lines:
+                line_list = ", ".join(str(ln) for ln in pa.example_lines)
+                errors.append(
+                    f"instruction.md JSON example at line(s) {line_list} literally matches ground-truth labels in solution/solve.sh; "
+                    "replace literal GT labels in prompt examples with placeholders (e.g. '<label>')"
+                )
+            if pa.periodic_series > 0:
+                warnings.append(
+                    f"solution/solve.sh contains {pa.periodic_series} strictly periodic categorical label sequence(s) in numeric ID order; "
+                    "verify items are genuinely shuffled and admit no label-order shortcut"
+                )
 
     if check_media and isinstance(modality, str) and isinstance(audio_removed, bool):
         check_media_and_size(

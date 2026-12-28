@@ -5,12 +5,20 @@
 <p><strong>Can frontier models see, track and decode what trained observers miss?</strong></p>
 
 <p>
-  English | <a href="README_zh.md">中文</a> &nbsp;·&nbsp;
-  <a href="https://vision-last-exam.github.io/">Project Page &amp; Live Demo</a> &nbsp;·&nbsp;
-  <a href="https://vision-last-exam.github.io/#results">Leaderboard</a> &nbsp;·&nbsp;
+  <a href="https://vision-last-exam.github.io/"><img src="https://img.shields.io/badge/Website-Project%20Page-1f6feb?style=flat-square" alt="Project Page"></a>
+  <a href="https://vision-last-exam.github.io/leaderboard/"><img src="https://img.shields.io/badge/Leaderboard-Live%20Results-0969da?style=flat-square" alt="Leaderboard"></a>
+  <a href="https://huggingface.co/datasets/vision-last-exam/vle-assets"><img src="https://img.shields.io/badge/Hugging%20Face-vle--assets-ffd21e?style=flat-square&logo=huggingface&logoColor=black" alt="Hugging Face Assets"></a>
+  <a href="https://harborframework.com/"><img src="https://img.shields.io/badge/Harbor-1.4-2da44e?style=flat-square" alt="Harbor 1.4"></a>
+  <a href="tasks/README.md"><img src="https://img.shields.io/badge/Tasks-122%20(v0.1)-8250df?style=flat-square" alt="122 Tasks (v0.1)"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6e7781?style=flat-square" alt="MIT License"></a>
+</p>
+
+<p>
+  <strong>English</strong> | <a href="README_zh.md">中文</a> &nbsp;·&nbsp;
+  <a href="#main-results">Results</a> &nbsp;·&nbsp;
+  <a href="#repository-layout--quick-start">Quick Start</a> &nbsp;·&nbsp;
   <a href="tasks/README.md">Task Suite (122)</a> &nbsp;·&nbsp;
-  <a href="https://harborframework.com/">Harbor 1.4</a> &nbsp;·&nbsp;
-  <a href="#contributing">Contributing</a> &nbsp;·&nbsp;
+  <a href="#contributing">Call for v0.2 Tasks</a> &nbsp;·&nbsp;
   <a href="#community">Community</a>
 </p>
 
@@ -22,9 +30,13 @@
 
 Release `v0.1` packages **122 standardized [Harbor 1.4](https://harborframework.com/) tasks** spanning **12 domains** (**77** silent videos with audio physically stripped, **30** synchronized audio-visual recordings, and **15** specialized multi-image suites). Every task is grounded in 100% objective measurements (physical sensors, precision scales, clinical diagnoses, industrial pixel masks, DNA barcoding, native acoustics, or unedited live captures), scored with a strict binary `{0, 1}` verifier, and backed by verified `oracle` solutions (**122 / 122** pass) and privacy-by-design framing (**108** strict zero-face, **11** public-media exceptions, **3** physiological signal tasks).
 
+> [!IMPORTANT]
+> **Call for `v0.2` Tasks & Paper Co-Authorship (Cutoff: Jan 10, 2027, 12:00 PM UTC+8):**
+> We are actively accepting community tasks for `v0.2`. High-quality contributions submitted before the cutoff that pass `2 / 2` review and ship in the official release qualify for **paper co-authorship** (`>= 3.0` points, or via domain review / core infra). See [Contributing](#contributing), [Submission Guide](docs/CONTRIBUTING.md), and [Task Design Criteria](docs/TASK_DESIGN.md).
+
 ## Main Results
 
-We evaluate **10 frontier models** across all **122 tasks** under a shared **High-effort, strictly airgapped** setting (`web_search = 0`). Scores report **pass rate (%)** with binary `{0, 1}` grading (timeouts count as `0`). Best score per column is in **bold**. See the [interactive leaderboard](https://vision-last-exam.github.io/#results) for live updates.
+We evaluate **10 frontier models** across all **122 tasks** under a shared **High-effort, strictly airgapped** setting (`web_search = 0`). Scores report **pass rate (%)** with binary `{0, 1}` grading (timeouts count as `0`). Best score per column is in **bold**. See the [interactive leaderboard](https://vision-last-exam.github.io/leaderboard/) for live updates.
 
 | Model | Effort | Overall (122) | Micro-Perception (34) | Hyper-Capacity (18) | Super-Decoding (70) |
 | :--- | :---: | ---: | ---: | ---: | ---: |
@@ -82,7 +94,12 @@ VLE organizes its **122 tasks** along **3 visual capabilities** and **12 real-wo
 ```text
 vision-last-exam/
 ├── LICENSE                      MIT License (evaluation scripts & documentation)
+├── CITATION.cff                 Machine-readable citation & HF asset metadata
+├── AGENTS.md                    Coding-agent rules & submission checklist
 ├── README.md / README_zh.md     Bilingual benchmark overview & results
+├── registry.json                Frozen v0.1 baseline manifest (122 tasks + tree hashes)
+├── docs/                        Contributing, task design & acceptance guides (EN / ZH)
+├── scripts/                     Task validator, stats checker & HF large-asset staging
 ├── media/overview.png           Benchmark hero overview figure
 └── tasks/                       122 standardized Harbor 1.4 tasks (<domain>-<task>-<nnn>/)
     ├── README.md / README_zh.md Detailed technical specs, provenance & licenses
@@ -97,15 +114,25 @@ vision-last-exam/
 All tasks follow the standard [Harbor 1.4](https://harborframework.com/) contract and can be verified locally with Docker:
 
 ```bash
-# Verify a single task with the Oracle reference solution (no model API required)
-harbor trial start -p tasks/med-brain-mri-tumor-001 -a oracle
+# 1. Blobless clone (avoids downloading all v0.1 media upfront)
+git clone --filter=blob:none https://github.com/vision-last-exam/vision-last-exam.git
+cd vision-last-exam
 
-# Verify all 122 tasks
-harbor run -p tasks/ -a oracle -n 4
+# 2. Install the pinned Harbor CLI (see .github/harbor-version)
+uv tool install "harbor==0.31.0"   # or: pip install "harbor==0.31.0"
+
+# 3. Validate task metadata and verify Oracle / Nop baselines (no model API required)
+python3 scripts/validate_tasks.py tasks/med-brain-mri-tumor-001
+harbor run -p tasks/med-brain-mri-tumor-001 --agent oracle   # must score 1.0
+harbor run -p tasks/med-brain-mri-tumor-001 --agent nop      # must score 0.0
+
+# 4. Verify all 122 tasks
+harbor run -p tasks/ --agent oracle -n 4
 ```
 
 - **Strict Binary Grading:** Every verifier writes discrete `0` or `1` to `/logs/verifier/reward.txt` (exact all-items pass for matching, classification, ordering, and multi-item tasks) and logs continuous diagnostics to `/logs/verifier/report.json`.
 - **Airgapped Evaluation:** `task.toml` keeps `network_mode = "public"` for Harbor/OpenSandbox scheduling compatibility; benchmark evaluations run under strict network isolation (`egress-profile: inference-only` or Docker `--internal`) with web search/fetch disabled.
+- **Large Assets (`> 30 MiB`):** New tasks exceeding `30 MiB` host media on Hugging Face ([`vision-last-exam/vle-assets`](https://huggingface.co/datasets/vision-last-exam/vle-assets)) via `scripts/stage_large_assets.py` with SHA-256 verification at image build time.
 
 ## Task List (122 Tasks)
 
@@ -310,6 +337,7 @@ Welcome to the **Vision's Last Exam** open-source community! Find us here 👇
 - **Official website:** https://vision-last-exam.github.io/
 - **Leaderboard:** https://vision-last-exam.github.io/leaderboard/
 - **GitHub:** https://github.com/vision-last-exam/vision-last-exam
+- **Hugging Face Assets:** https://huggingface.co/datasets/vision-last-exam/vle-assets
 - **X (Twitter):** https://x.com/kuro_xiro/status/2135800386695176261
 - **Xiaohongshu (RED):** https://xhslink.com/o/AOYCCyjJz03
 - **Paper:** Coming soon

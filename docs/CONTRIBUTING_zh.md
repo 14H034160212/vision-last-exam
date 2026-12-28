@@ -107,7 +107,7 @@ harbor run -p tasks/<task-id> --agent oracle     # 须稳定获得 1.0
 harbor run -p tasks/<task-id> --agent nop        # 须稳定获得 0.0
 ```
 
-提交新任务 PR 时，请在 PR 描述（或 `authoring/` 目录）中附上 **定位与差异说明**（`domain`、`capability` 及与现有题库的差异）、**3–4 句 `Solvability Reason`**，以及至少 **1 个前沿旗舰模型**（`Claude Opus 5.6 xhigh` 或 `GPT-6.3 Astra xhigh`）在断网下的失败日志与简要归因，证实失分源于视觉或推理瓶颈而非题面歧义。
+提交新任务 PR 时，请在 PR 描述（或 `authoring/` 目录）中附上 **定位与差异说明**（`domain`、`capability` 及与现有题库的差异）、**3–4 句 `Solvability Reason`**、**独立客观的 Ground Truth 来源说明**，以及至少 **1 个前沿旗舰模型**（`Claude Opus 5.6 xhigh` 或 `GPT-6.3 Astra xhigh`）在断网下的失败日志与简要归因，证实失分源于视觉或推理瓶颈而非题面歧义。
 
 ## 2. 修复现有任务（`task-fix`）
 
@@ -119,7 +119,7 @@ harbor run -p tasks/<task-id> --agent nop        # 须稳定获得 0.0
 
 ## 3. 审核与发版流程
 
-1. **自动化门禁：** PR 创建或更新后，工作流将自动标注 `new-task`、`task-fix` 或 `infra`，运行静态规范校验与 `harbor==0.31.0` `oracle`/`nop` 验证，并更新置顶状态概览卡（首次从 Fork 提交的 PR 需维护者在 GitHub Actions 页面批准后启动 CI；Draft PR 与纯 `infra` PR 不进入审题指派队列）。在自动化检查全部通过前，系统不会通知审题人。
+1. **自动化门禁与 AI 辅助初筛：** PR 创建或更新后，工作流将自动标注 `new-task`、`task-fix` 或 `infra`，运行静态规范校验与 `harbor==0.31.0` `oracle`/`nop` 验证，并更新置顶状态概览卡（Draft PR 与纯 `infra` PR 不进入审题指派队列）。随着社区投稿量增长，为了帮人工审题人减轻重复核查负担、加快响应速度，维护团队会在部分新题 PR 上借助 **AI 辅助初筛清单** 提前提醒遗漏的提交材料（如基线失败日志、`Solvability Reason` 或判分脚本边界问题）。这仅用于协助整理与初筛，**绝非全自动机器拒稿循环**——若某条自动提示有误或您已在文中说明，只需直接在 PR 留言，维护者会人工介入；所有实质性内容评审、原媒体核验与录用决定始终由 2 位人类审题人完成。
 2. **双人审题（`2 / 2`）：** CI 通过后，PR 自动标记为 `waiting-on-reviewer`，系统依据 `.github/reviewers.toml` 按学科指派 2 位审题人。若作者推送新 commit，CI 将重新运行，旧提交上的审批不再计入最新 commit 的放行条件。当最新 commit 获得 2 位具备权限审题人的 Approve 后，状态转为 `ready-to-merge`：`task-fix` 修复通过 `Squash and merge` 合入 `main`；新任务 PR 由维护者合入 **`v0.2` 预发布分支**（含 `> 30 MiB` 媒体时同步合入对应的 HF Dataset PR），以保持 `main` 上的 `v0.1` 基线冻结可复现。
 3. **批次发版：** 合入 `v0.2` 预发布分支的新任务进入发版候选池，按版本周期统一开展全量前沿模型评测与质量终审筛选；最终入选的高质量任务连同更新后的 `registry.json` 统一合入 `main` 并发布正式 GitHub Release。
 
