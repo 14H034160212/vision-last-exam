@@ -1,3 +1,5 @@
+> **语言 / Language:** **中文** | [English](AUDIT_GUIDE_en.md)
+
 # VLE v0.1 122 题全量体检指南（Queue 04）
 
 > 本目录仅维护于 **`v0.2` 预发布分支**，所有具备 `write` 权限的团队成员可直接在 GitHub 网页点击 ✏️ 编辑本规范或更新 [`audit/v01_audit.csv`](v01_audit.csv)。看板会自动实时同步 `v01_audit.csv` 的进度。
