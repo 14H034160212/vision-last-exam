@@ -6,6 +6,18 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import binary_dilation
 
+def reject_ambiguous_keys(pairs):
+    """Keep exact key spelling but reject collisions at every object level."""
+    result = {}
+    seen = set()
+    for key, value in pairs:
+        canonical = key.strip()
+        if canonical in seen:
+            raise ValueError("duplicate object key after whitespace normalization")
+        seen.add(canonical)
+        result[key] = value
+    return result
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt", required=True)
@@ -22,7 +34,7 @@ def main():
         Path(args.report).write_text(json.dumps({"reward": 0, "error": "missing answer.json"}, indent=2) + "\n", encoding="utf-8")
         return
     try:
-        pred = json.loads(ans_p.read_text(encoding="utf-8"))
+        pred = json.loads(ans_p.read_text(encoding="utf-8"), object_pairs_hook=reject_ambiguous_keys)
         if not isinstance(pred, dict): raise ValueError("root must be object")
     except Exception as e:
         Path(args.reward).write_text("0\n", encoding="utf-8")
@@ -44,6 +56,8 @@ def main():
         if ps != g["status"] or pd != g["defect_type"]:
             details[iid] = f"mismatch pred=({ps},{pd}) gt=({g['status']},{g['defect_type']})"; continue
         if g["status"] == "good":
+            if "point" not in p or p["point"] is not None:
+                details[iid] = "expected_null_point"; continue
             correct += 1; details[iid] = "OK (good)"; continue
         pt = p.get("point")
         if not (isinstance(pt, list) and len(pt) == 2):
