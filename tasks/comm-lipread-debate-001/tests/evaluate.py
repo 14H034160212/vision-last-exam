@@ -38,6 +38,13 @@ def levenshtein(a: str, b: str) -> int:
     return prev[m]
 
 
+def unique_object_fields(pairs):
+    """Reject duplicate names, including collisions after trimming whitespace."""
+    if len({key.strip() for key, _ in pairs}) != len(pairs):
+        raise ValueError("duplicate or whitespace-colliding JSON key")
+    return dict(pairs)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--gt", required=True, type=Path)
@@ -70,7 +77,12 @@ def main() -> int:
         report["error"] = f"prediction file not found: {args.pred}"
     else:
         try:
-            pred_data = json.loads(args.pred.read_text(encoding="utf-8"))
+            pred_data = json.loads(
+                args.pred.read_text(encoding="utf-8"), object_pairs_hook=unique_object_fields
+            )
+            # Reject unpaired surrogates before normalize_zh drops category Cs.
+            if isinstance(pred_data, dict) and isinstance(pred_data.get("transcript"), str):
+                pred_data["transcript"].encode("utf-8")
         except Exception as e:
             pred_data = None
             report["error"] = f"invalid JSON: {e}"
@@ -78,6 +90,10 @@ def main() -> int:
         if isinstance(pred_data, dict) and isinstance(pred_data.get("transcript"), str):
             pred_raw = pred_data["transcript"]
             pred_norm = normalize_zh(pred_raw)
+            # Both pronouns refer to the third debater. Only the consistent
+            # alternative is equivalent, and every other character must match.
+            if gt_norm.count("他") == 2 and pred_norm == gt_norm.replace("他", "她"):
+                pred_norm = gt_norm
             report["pred_transcript"] = pred_raw
             report["pred_normalized"] = pred_norm
             report["pred_char_count"] = len(pred_norm)
@@ -101,8 +117,11 @@ def main() -> int:
     args.reward.parent.mkdir(parents=True, exist_ok=True)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.reward.write_text(f"{report['reward']}\n", encoding="utf-8")
-    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False))
+    args.report.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8", errors="backslashreplace",
+    )
+    print(json.dumps(report))
     return 0
 
 
