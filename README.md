@@ -236,7 +236,7 @@ Browse by visual capability below, or see [tasks/README.md](tasks/README.md) for
 | [`comm-phone-back-001`](tasks/comm-phone-back-001/instruction.md) | Language & HCI | Silent Video | Recover the phone entry |
 | [`comm-phone-back-002`](tasks/comm-phone-back-002/instruction.md) | Language & HCI | Silent Video | Recover the phone entry |
 | [`comm-qwerty-blind-001`](tasks/comm-qwerty-blind-001/instruction.md) | Language & HCI | Silent Video | High-speed silent blind QWERTY mechanical keyboard typing decoding |
-| [`comm-signlang-news-001`](tasks/comm-signlang-news-001/instruction.md) | Language & HCI | Silent Video | Continuous Chinese Sign Language (CSL) translation from public TV broadcast |
+| [`comm-signlang-news-001`](https://github.com/vision-last-exam/vision-last-exam/blob/v0.1.1/tasks/comm-signlang-news-001/instruction.md) (retired in v0.2) | Language & HCI | Silent Video | Continuous Chinese Sign Language (CSL) translation from public TV broadcast |
 | [`forensics-coin-ping-001`](tasks/forensics-coin-ping-001/instruction.md) | Forensics | Audio-Visual | Physical precious-metal coin acoustic ping authentication distinguishing 4 genuine silver coins from 4 counterfeit base-metal replicas |
 | [`forensics-keystroke-acoustic-001`](tasks/forensics-keystroke-acoustic-001/instruction.md) | Forensics | Audio-Visual | Recover 15 random English words typed on an occluded mechanical keyboard using a 14-word acoustic calibration segment, 48 kHz keystroke audio, and lower wrist-edge cues. |
 | [`game-dice-cup-001`](tasks/game-dice-cup-001/instruction.md) | Games & puzzles | Audio-Visual | Predict the final upper face |
