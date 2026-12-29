@@ -150,8 +150,8 @@ cat > "${VLE_WORKSPACE_DIR:-/workspace}/answer.json" <<'ANSWER'
     },
     {
       "id": 25,
-      "row": 3,
-      "col": 2,
+      "row": 2,
+      "col": 3,
       "rotation": 180
     },
     {
