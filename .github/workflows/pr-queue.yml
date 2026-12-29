@@ -5,7 +5,8 @@ name: PR Queue & Reviewer Routing
 # 1. On PR open/update/draft-change (via PR Event Bridge): auto-classifies
 #    category labels and clears stale queue labels/assignees on push or draft.
 # 2. When 'ci' finishes on a PR: sets waiting-on-author vs waiting-on-reviewer
-#    and assigns up to 2 domain reviewers from .github/reviewers.toml once green.
+#    and assigns 1 primary reviewer from .github/reviewers.toml once green, then
+#    a 2nd reviewer after the first approval.
 # 3. On review submission/dismissal (via Review Event Bridge): reconciles live
 #    head, CI, and eligible human approvals before marking ready-to-merge.
 
@@ -32,7 +33,7 @@ permissions:
 
 concurrency:
   group: pr-queue-${{ github.event.inputs.pr_number || github.event.workflow_run.head_sha }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   route:
@@ -91,17 +92,25 @@ jobs:
            github.event.workflow_run.event == 'pull_request' &&
            startsWith(github.event.workflow_run.path, '.github/workflows/ci.yml') &&
            github.event.workflow_run.conclusion == 'success') ||
+          (github.event_name == 'workflow_run' &&
+           github.event.workflow_run.name == 'PR Event Bridge' &&
+           github.event.workflow_run.event == 'pull_request' &&
+           startsWith(github.event.workflow_run.path, '.github/workflows/pr-sync-trigger.yml') &&
+           github.event.workflow_run.conclusion == 'success') ||
           (github.event_name == 'workflow_dispatch' && github.event.inputs.run_ai_prescreen == 'true')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || secrets.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
           VLE_REVIEW_MODEL: ${{ vars.VLE_REVIEW_MODEL || 'gpt-4o' }}
+          VLE_REASONING_EFFORT: ${{ vars.VLE_REASONING_EFFORT || 'low' }}
           VLE_BLIND_MODEL: ${{ vars.VLE_BLIND_MODEL || 'gpt-4o-mini' }}
           VLE_SKIP_BLIND: ${{ vars.VLE_SKIP_BLIND || '' }}
           REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
+          WF_NAME: ${{ github.event.workflow_run.name }}
           TARGET_PR: ${{ github.event.inputs.pr_number }}
+          PR_META_DIR: ${{ runner.temp }}/pr-meta
           WF_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
           WF_HEAD_REF: ${{ github.event.workflow_run.head_branch }}
           WF_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -116,6 +125,19 @@ jobs:
           ARGS=(--repo "$REPO")
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             ARGS+=(--prs "$TARGET_PR")
+          elif [ "$WF_NAME" = "PR Event Bridge" ]; then
+            CTX_FILE="${PR_META_DIR}/context.json"
+            if [ ! -f "$CTX_FILE" ]; then
+              echo "No PR context artifact; skipping AI pre-screen."
+              exit 0
+            fi
+            PR_NUM=$(jq -r '.pr_number // empty' "$CTX_FILE")
+            PR_ACT=$(jq -r '.action // empty' "$CTX_FILE")
+            if [[ "$PR_ACT" != "edited" && "$PR_ACT" != "ready_for_review" && "$PR_ACT" != "reopened" ]] || ! [[ "$PR_NUM" =~ ^[0-9]+$ ]]; then
+              echo "PR Event Bridge action '$PR_ACT' does not trigger AI pre-screen."
+              exit 0
+            fi
+            ARGS+=(--prs "$PR_NUM" --require-green-ci)
           else
             PR_COUNT=$(echo "$WF_PRS_JSON" | jq 'length')
             if [ "$PR_COUNT" -eq 1 ]; then

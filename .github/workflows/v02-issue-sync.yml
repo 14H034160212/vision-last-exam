@@ -1,0 +1,44 @@
+name: v0.2 Issue Sync
+
+on:
+  push:
+    branches:
+      - v0.2
+  workflow_run:
+    workflows: ["PR Queue & Reviewer Routing"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+  contents: read
+
+concurrency:
+  group: v02-issue-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Auto-close v0.2 fixed issues & deduplicate task-fix assignees
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (sparse, script only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            .github/scripts/sync_v02_issues.py
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run v0.2 issue sync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/sync_v02_issues.py

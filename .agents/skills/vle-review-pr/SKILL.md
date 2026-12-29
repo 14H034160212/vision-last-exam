@@ -54,12 +54,10 @@ Read `task.toml`, `instruction.md`, `environment/Dockerfile`, `solution/solve.sh
 
 1. **Code safety:** Confirm no network, credential, or host-escape commands exist in `Dockerfile`, `solve.sh`, `test.sh`, or `evaluate.py`. Exception: `environment/Dockerfile` may fetch `> 30 MiB` media at image build time from `https://huggingface.co/datasets/vision-last-exam/vle-assets/resolve/<40-char-sha>/tasks/<task-id>/...` when verified by `sha256sum -c -`.
 2. **Instruction <-> Verifier alignment:** Every JSON key, type, unit, coordinate frame, completeness/bijection rule, and tolerance enforced in `tests/evaluate.py` must match `instruction.md` verbatim, with synthetic placeholders (never real GT values) in prompt examples.
-3. **Strict binary `{0, 1}` & 4 mandatory edge-case checks:**
+3. **Strict binary `{0, 1}` & verifier robustness:**
    - Must write `reward.txt` (`0` or `1`, never `reward.json`).
-   - **Bijection completeness:** 1-to-1 mappings check exact key-set equality and distinct values (no ignored extra keys).
-   - **Key uniqueness:** Reject duplicate JSON keys and whitespace-stripped key collisions (no order-dependent rewards).
-   - **Inclusive boundary precision:** No pre-threshold `round()` or float drift flipping exact inclusive (`<=` / `>=`) boundary hits.
-   - **Crash-free malformed handling:** Missing/empty files, bad JSON, missing fields, wrong types, and `null`/`NaN`/`Inf` exit `0` with `reward = 0`.
+   - **Blocking — crash-free malformed & strict JSON handling (verified by CI on new tasks):** Missing/empty files, bad JSON, missing fields, wrong types, `null`/`NaN`/`Infinity`, and duplicate JSON keys (new tasks; frozen `v0.1` exempted unless hardened) must exit `0` with `reward = 0`.
+   - **Advisory recommendations (do not block approval alone unless causing real scoring failure):** Bijection exact key-set completeness, whitespace-colliding JSON key rejection, and avoiding pre-threshold `round()` float drift on inclusive boundaries.
 
 ## Step 4: Mode-Specific Audit
 
@@ -76,20 +74,17 @@ Read `task.toml`, `instruction.md`, `environment/Dockerfile`, `solution/solve.sh
    - Search `registry.json` and `tasks/` for same-domain tasks to flag near-duplicate variants lacking a qualitative change in visual bottleneck or physical inference mechanism.
 2. **Difficulty Threshold (§2):**
    - Check against the 5 disallowed human-difficulty patterns (explicit frame-step state collapse, routine static vision, prior/complexity shortcuts, pseudo hyper-capacity, off-the-shelf classical CV).
-   - **Mandatory baseline for new tasks** ([TASK_DESIGN.md §2.2](../../../docs/TASK_DESIGN.md#22-frontier-unsolved)). Check the PR description and `authoring/` for at least one airgapped run (`web_search = 0`) with `reward = 0` on a model and effort level listed in §2.2 (currently `Claude Opus 5.6 xhigh` or `GPT-6.3 Astra xhigh`). One qualifying run is sufficient.
-   - Verify that the failure log and brief attribution show a visual perception or physical reasoning failure. Prompt ambiguity, formatting errors, and timeouts do not qualify.
-   - **If neither `Claude Opus 5.6` nor `GPT-6.3 Astra` has a qualifying failure record, the submission does not meet the mandatory baseline requirement and must receive `[Needs Fix]` → `Request changes`.**
+   - **Frontier self-evaluation ([TASK_DESIGN.md §2.2](../../../docs/TASK_DESIGN.md#22-frontier-model-self-evaluation)):** Check PR description and `authoring/` for a self-evaluation on **>= 1 mainstream frontier model** (GPT, Claude, Gemini, Qwen, etc.—do **not** require a specific vendor or `xhigh` tier). `reward = 0` failure is strongly encouraged, but **do not auto-reject merely because a tested model solved it**—if the author presents a strong quality/bottleneck rationale, evaluate the task on its scientific merits (consider `[Borderline]` if appropriate).
 3. **Theoretical Solvability & Objective GT (§3):**
-   - Audit the PR's 3–4 sentence **`Solvability Reason`** for all 3 elements: (a) decisive frames/regions/bands, (b) extraction & derivation chain, (c) uniqueness and why tolerance exceeds observation error. Flag vague claims or the 4 unsolvable physical anti-patterns.
-   - Verify GT provenance (`source_platform`, `source_id`, `source_license`, `face_policy`) originates from objective measurements/records, not subjective estimates or LLM pseudo-labels.
+   - Audit the PR's (or `authoring/`'s) 3–4 sentence **`Solvability Reason`** for all 3 elements: (a) decisive frames/regions/bands, (b) extraction & derivation chain, (c) uniqueness and why tolerance exceeds observation error. Flag vague claims or the 4 unsolvable physical anti-patterns.
+   - Verify GT provenance originates from objective measurements/records, not subjective estimates or LLM pseudo-labels. Real-world captures and scientific recordings are strongly preferred; controlled physical/psychophysical simulations are not banned outright, but should be discussed carefully for physical realism and visual necessity.
 4. **Anti-Cheat & Low Random Baseline (§4):**
    - Confirm media/filename/EXIF sanitization, truly shuffled multi-item label order (blind text-only baseline = `0`), and discrete random-guess pass probability `< 5%`.
-5. **Anti-Slop Red-Flag Fast-Reject Checklist** *(keep calibrated with "Issue Severity & Review Calibration" above—flag only concrete, verifiable defects)*:
-   - **Synthetic / pseudo-video media:** matplotlib/PIL/rendered canvases or static images wrapped in MP4 disguised as real-world capture (check the 3×3 contact sheet from `scripts/prescreen_media.py`).
+5. **Anti-Slop Red-Flag Checklist** *(keep calibrated with "Issue Severity & Review Calibration" above—flag only concrete, verifiable defects)*:
+   - **Cheap fake / pseudo-video media:** Low-effort matplotlib/PIL/static-image canvases disguised as real-world capture (check the 3×3 contact sheet from `scripts/prescreen_media.py`).
    - **Hand-wavy `Solvability Reason`:** buzzword-heavy claims lacking concrete timestamps/frames, observable physical cues, derivation chain, or justification of tolerance.
-   - **Missing or unverifiable §2.2 failure evidence:** vague claims ("flagship VLM failed") with no named qualifying model, no concrete wrong prediction, or failure caused by prompt ambiguity/timeout.
    - **Prompt/order shortcut or trivial guessing:** literal GT labels copied into `instruction.md` examples, periodic label patterns, or `>= 5%` random-guess pass chance.
-   - **Near-duplicate template farming:** swapping media on an already-covered visual bottleneck without a qualitative change in perception/reasoning mechanism.
+   - **Pure near-duplicate reskinning:** swapping media on an already-covered visual bottleneck without a qualitative change in perception/reasoning mechanism.
 6. **Mandatory Human-Eye Handoff:** List the specific frames, clips, physical cues, and difficulty checks the human reviewer must inspect directly in the media (starting from the 3×3 contact sheet) before approving.
 
 ## Step 5: Containerized Harbor Oracle & Nop Check

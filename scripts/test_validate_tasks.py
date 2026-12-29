@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import struct
 import subprocess
@@ -149,6 +150,27 @@ class ValidateTasksTests(unittest.TestCase):
             self.assertIn("reward.json", joined)
             self.assertIn("urllib", joined)
             self.assertIn("https://", joined)
+
+    def test_xmp_schema_uris_do_not_hide_a_source_link(self) -> None:
+        packet = (
+            '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+            '<rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+            "<dc:source>{}</dc:source></rdf:Description></rdf:RDF></x:xmpmeta>"
+        )
+        for source, leaked in (("lab camera", False), ("https://www.youtube.com/watch?v=abc", True), ("BV1WS4y1N7bH", True)):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as td:
+                image = Path(td) / "sample.png"
+                image.write_bytes(make_png(packet.format(source)))
+                errors: list[str] = []
+                vt.scan_image_file(image, task_dir=Path(td), source_id="", errors=errors)
+                self.assertEqual(any("potential provenance" in e for e in errors), leaked, errors)
+
+    def test_media_suffixes_cover_the_prescreen_lists(self) -> None:
+        import prescreen_media as pm
+
+        self.assertLessEqual(pm.VIDEO_SUFFIXES, vt.VIDEO_SUFFIXES)
+        self.assertLessEqual(pm.AUDIO_SUFFIXES, vt.AUDIO_SUFFIXES)
+        self.assertLessEqual(pm.IMAGE_SUFFIXES, vt.IMAGE_SUFFIXES)
 
     def test_duplicate_source_emits_warning_not_error(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -371,6 +393,37 @@ class ValidateTasksTests(unittest.TestCase):
                     errs_ok, _ = vt.validate_pr_diff("base", frozen, allow_frozen_edit=True, allow_repo_changes=False)
                     self.assertEqual(errs_ok, [])
 
+    def test_pr_diff_treats_tasks_already_in_the_base_as_existing(self) -> None:
+        frozen = {"phys-frozen-001": {}}
+
+        def scope_errors(*diff: str) -> str:
+            with mock.patch.object(vt, "git_lines", return_value=list(diff)):
+                errs, _ = vt.validate_pr_diff("base", frozen, allow_frozen_edit=False, allow_repo_changes=False)
+            return "\n".join(errs)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for tid in ("phys-frozen-001", "phys-merged-001", "phys-merged-002"):
+                populate_valid_task(root / "tasks", tid)
+            merged_1 = "M\ttasks/phys-merged-001/tests/evaluate.py"
+            merged_2 = "M\ttasks/phys-merged-002/task.toml"
+            with mock.patch.object(vt, "REPO_ROOT", root):
+                # A batched repair may cover several merged tasks, with or without frozen ones.
+                self.assertEqual(scope_errors(merged_1, merged_2), "")
+                self.assertEqual(scope_errors(merged_1, "M\ttasks/phys-frozen-001/tests/evaluate.py"), "")
+                self.assertEqual(scope_errors("A\ttasks/phys-merged-001/authoring/notes.md"), "")
+                # It still cannot carry a new task or outer repository files.
+                self.assertIn("mixes new task(s)", scope_errors(merged_1, "A\ttasks/phys-new-001/task.toml"))
+                self.assertIn("only modify files under tasks/", scope_errors(merged_1, "M\tREADME.md"))
+                # Renaming a task folder creates a new task ID.
+                self.assertIn(
+                    "1 PR = 1 Task rule violated",
+                    scope_errors(
+                        "R100\ttasks/phys-merged-001/task.toml\ttasks/phys-new-001/task.toml",
+                        "A\ttasks/phys-new-002/task.toml",
+                    ),
+                )
+
     def test_dockerfile_hf_fetch_requires_pinned_sha_and_checksum_outside_comments(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             t = populate_valid_task(Path(td), "phys-hf-demo-001")
@@ -394,6 +447,36 @@ class ValidateTasksTests(unittest.TestCase):
             )
             errs2, _ = vt.validate_task(t, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
             self.assertEqual(errs2, [])
+
+    def test_apt_version_pins_are_found_across_continued_lines(self) -> None:
+        cases = {
+            "RUN apt-get install -y ffmpeg=7:5.1": True,
+            "RUN apt-get update \\\n    && apt-get install -y \\\n    curl \\\n    ffmpeg=7:5.1": True,
+            "RUN apt install -y libc6:amd64=2.36-9": True,
+            "RUN apt-get install -y ffmpeg \\\n    && OMP_NUM_THREADS=1 python3 -m pip install numpy==1.26.4": False,
+            "RUN apt-get -o Acquire::Retries=3 install -y ffmpeg": False,
+            "# RUN apt-get install -y ffmpeg=7:5.1": False,
+        }
+        for command, pinned in cases.items():
+            with self.subTest(command=command), tempfile.TemporaryDirectory() as td:
+                task = populate_valid_task(Path(td))
+                dockerfile = task / "environment" / "Dockerfile"
+                dockerfile.write_text(dockerfile.read_text(encoding="utf-8") + command + "\n", encoding="utf-8")
+                errors, _ = vt.validate_task(task, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
+                self.assertEqual(any("pins apt package version" in e for e in errors), pinned, errors)
+
+    def test_grader_helper_modules_must_be_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            task = populate_valid_task(Path(td))
+            (task / "tests" / "evaluate.py").write_text("import judge\n", encoding="utf-8")
+            helper = task / "tests" / "judge.py"
+            helper.write_text("import json\n", encoding="utf-8")
+            errors, _ = vt.validate_task(task, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
+            self.assertEqual(errors, [])
+            helper.write_text("import requests\n", encoding="utf-8")
+            errors, _ = vt.validate_task(task, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("tests/judge.py imports forbidden network/API module 'requests'", errors[0])
 
     def test_unexpected_directory_reported_once_and_helper_scripts(self) -> None:
         # 1. Unexpected top-level dir with multiple files emits exactly 1 directory error
@@ -444,11 +527,40 @@ class ValidateTasksTests(unittest.TestCase):
             self.assertEqual(pts["alice"], 0.75)
             self.assertEqual(pts["bob"], 0.75)
 
-    def test_new_task_rejects_synthetic_source_and_prompt_gt_leak(self) -> None:
+    def test_answer_keywords_are_found_in_folders_and_plurals(self) -> None:
+        import stage_large_assets as sla
+
+        cases = {
+            "gt/001.png": True, "ground_truth/a.png": True, "answers.png": True, "set1/solutions.png": True,
+            "clip_gt.png": True, "clips/001.png": False, "length.png": False, "weight/a.png": False,
+        }
+        for rel, flagged in cases.items():
+            with self.subTest(rel=rel), tempfile.TemporaryDirectory() as td:
+                task = populate_valid_task(Path(td))
+                assets = task / "environment" / "assets"
+                (assets / "sample.png").unlink()
+                (assets / rel).parent.mkdir(parents=True, exist_ok=True)
+                (assets / rel).write_bytes(make_png())
+                errors, _ = vt.validate_task(task, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=True)
+                self.assertEqual(any("answer/gt keyword" in e for e in errors), flagged, errors)
+                if flagged:
+                    with self.assertRaisesRegex(ValueError, "answer/gt keyword"):
+                        sla.collect_media_files(assets)
+                else:
+                    self.assertEqual([f[0] for f in sla.collect_media_files(assets)], [rel])
+
+    def test_new_task_rejects_placeholder_source_and_prompt_gt_leak(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             t = populate_valid_task(Path(td))
             cfg = t / "task.toml"
-            cfg.write_text(cfg.read_text(encoding="utf-8").replace('source_platform = "zenodo"', 'source_platform = "synthetic"'), encoding="utf-8")
+            orig_toml = cfg.read_text(encoding="utf-8")
+            # Controlled simulation provenance is allowed in CI (evaluated by AI/human review)
+            cfg.write_text(orig_toml.replace('source_platform = "zenodo"', 'source_platform = "simulated"'), encoding="utf-8")
+            errs_sim, _ = vt.validate_task(t, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
+            self.assertFalse(any("cannot be a placeholder" in e for e in errs_sim), errs_sim)
+
+            # Empty/placeholder source tokens remain rejected in CI
+            cfg.write_text(orig_toml.replace('source_platform = "zenodo"', 'source_platform = "placeholder"'), encoding="utf-8")
             ans = {"tags": {"v1": "jade", "v2": "pink", "v3": "jade", "v4": "pink"}}
             (t / "solution" / "solve.sh").write_text(
                 "#!/usr/bin/env bash\ncat <<'EOF' > /workspace/answer.json\n" + json.dumps(ans) + "\nEOF\n",
@@ -459,15 +571,42 @@ class ValidateTasksTests(unittest.TestCase):
                 encoding="utf-8",
             )
             errs, warns = vt.validate_task(t, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=False)
-            self.assertTrue(any("cannot be synthetic or placeholder" in e for e in errs), errs)
+            self.assertTrue(any("cannot be a placeholder" in e for e in errs), errs)
             self.assertTrue(any("literally matches ground-truth labels" in e for e in errs), errs)
             self.assertTrue(any("strictly periodic categorical label sequence" in w for w in warns), warns)
             # Frozen v0.1 tasks remain exempt from new-task anti-slop errors
             errs_f, _ = vt.validate_task(
                 t, frozen_tasks={t.name: {"git_tree": "abc"}}, source_idx={}, bigram_idx={}, check_media=False
             )
-            self.assertFalse(any("cannot be synthetic or placeholder" in e for e in errs_f))
+            self.assertFalse(any("cannot be a placeholder" in e for e in errs_f))
             self.assertFalse(any("literally matches ground-truth labels" in e for e in errs_f))
+
+    def test_staged_file_names_survive_shell_and_glob_characters(self) -> None:
+        import stage_large_assets as sla
+
+        with tempfile.TemporaryDirectory() as td:
+            media = Path(td) / "workspace"
+            media.mkdir()
+            for name in ("50%_speed.mp4", "take[1].mp4", "input clip.mp4"):
+                (media / name).write_bytes(name.encode())
+            files = sla.collect_media_files(media)
+
+            # Run the generated checksum command against the real files.
+            snippet = sla.render_dockerfile_snippet("phys-demo-001", "a" * 40, files)
+            command = next(line for line in snippet.splitlines() if "sha256sum -c -" in line).strip().removeprefix("&& ")
+            result = subprocess.run(
+                ["sh", "-c", command.replace("/workspace/", f"{media}/")], capture_output=True, text=True
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stdout.count(": OK"), len(files))
+
+            api = mock.Mock()
+            api.upload_folder.return_value = mock.Mock(oid="a" * 40, pr_url="", pr_revision="")
+            with mock.patch.dict(sys.modules, {"huggingface_hub": mock.Mock(HfApi=lambda: api)}):
+                sla.upload_via_hf_pr("phys-demo-001", media, [rel for rel, *_ in files])
+            patterns = api.upload_folder.call_args.kwargs["allow_patterns"]
+            for rel, *_ in files:
+                self.assertTrue(any(fnmatch.fnmatch(rel, pattern) for pattern in patterns), rel)
 
     def test_near_static_video_emits_warning(self) -> None:
         warns: list[str] = []

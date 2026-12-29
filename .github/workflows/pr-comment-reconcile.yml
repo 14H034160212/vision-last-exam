@@ -1,0 +1,54 @@
+name: PR Comment Queue Reconcile
+
+# Reconciles queue state immediately when a contributor or maintainer replies
+# on a `waiting-on-author` PR (e.g. replying to an AI pre-screen bounce without
+# pushing a new commit). Runs strictly from the trusted default branch and never
+# checks out untrusted PR code.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: write
+  issues: write
+  actions: read
+  contents: read
+
+concurrency:
+  group: pr-comment-reconcile-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    if: >-
+      github.event.issue.pull_request != null &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.type != 'Bot' &&
+      contains(join(github.event.issue.labels.*.name, ','), 'waiting-on-author')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout trusted queue scripts & reviewer table
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/reviewers.toml
+            .github/scripts/sync_pr_queue.py
+            registry.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reconcile PR queue state after comment reply
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUM: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/sync_pr_queue.py \
+            --repo "$REPO" --pr "$PR_NUM" --event reconcile

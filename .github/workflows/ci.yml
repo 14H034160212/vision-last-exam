@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main, Infra-Governance]
+    branches: [main, v0.2, Infra-Governance]
   workflow_dispatch:
     inputs:
       task_id:
@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed_tasks: ${{ steps.detect.outputs.changed_tasks }}
+      tests_changed_tasks: ${{ steps.detect.outputs.tests_changed_tasks }}
     steps:
       - name: Checkout repository (sparse, skip unchanged media)
         uses: actions/checkout@v4
@@ -53,12 +54,19 @@ jobs:
               exit 1
             fi
             echo "pr_base=$base" >> "$GITHUB_OUTPUT"
-            TARGETS=$(git diff --name-only "$base...HEAD" \
+            # Keep non-ASCII paths unquoted, otherwise awk does not see the tasks/ prefix.
+            TARGETS=$(git -c core.quotePath=false diff --name-only "$base...HEAD" \
               | awk -F/ '$1=="tasks" && NF>=3 {print $2}' | sort -u | tr '\n' ' ' | sed 's/[[:space:]]*$//')
+            TESTS_TARGETS=$(git -c core.quotePath=false diff --name-only "$base...HEAD" \
+              | awk -F/ '$1=="tasks" && $3=="tests" && NF>=4 {print $2}' | sort -u | tr '\n' ' ' | sed 's/[[:space:]]*$//')
           elif [ -n "${{ inputs.task_id }}" ]; then
             TARGETS="${{ inputs.task_id }}"
+            TESTS_TARGETS="${{ inputs.task_id }}"
+          else
+            TESTS_TARGETS=""
           fi
           echo "changed_tasks=$TARGETS" >> "$GITHUB_OUTPUT"
+          echo "tests_changed_tasks=$TESTS_TARGETS" >> "$GITHUB_OUTPUT"
           if [ -n "$TARGETS" ]; then
             sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
             for tid in $TARGETS; do
@@ -84,8 +92,16 @@ jobs:
         run: |
           python3 scripts/test_validate_tasks.py
           python3 scripts/test_ai_prescreen_pr.py
+          python3 scripts/test_check_stats.py
+          python3 scripts/test_check_verifier_robustness.py
+          python3 scripts/test_audit_asset_identity.py
+          python3 scripts/test_audit_prompt_examples.py
           python3 .github/scripts/test_ci_scope.py
           python3 .github/scripts/test_sync_pr_queue.py
+          python3 .github/scripts/test_review_digest.py
+          python3 .github/scripts/test_triage_issue.py
+          python3 .github/scripts/test_sync_contributors.py
+          python3 .github/scripts/test_sync_v02_issues.py
           python3 scripts/check_stats.py --verify-frozen
 
       - name: Run full registry & corpus check
@@ -129,16 +145,17 @@ jobs:
           HARBOR_VER=$(tr -d '[:space:]' < .github/harbor-version)
           uv tool install --python 3.12 "harbor==${HARBOR_VER}"
 
-      - name: Run Harbor oracle (=1.0) and nop (=0.0) validation
+      - name: Run Harbor oracle (=1.0), nop (=0.0), and $0 verifier robustness checks
         env:
           CHANGED_TASKS: ${{ needs.validate.outputs.changed_tasks }}
+          TESTS_CHANGED_TASKS: ${{ needs.validate.outputs.tests_changed_tasks }}
         run: |
           set -euo pipefail
           {
             echo "### Harbor Execution Checks (\`env=docker\`)"
             echo ""
-            echo "| Task ID | \`harbor --agent oracle\` | \`harbor --agent nop\` |"
-            echo "| :--- | :---: | :---: |"
+            echo "| Task ID | \`harbor --agent oracle\` | \`harbor --agent nop\` | Verifier Robustness |"
+            echo "| :--- | :---: | :---: | :---: |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           FAILED=0
@@ -182,10 +199,49 @@ jobs:
               FAILED=1
             fi
 
-            echo "| \`$tid\` | $ORACLE_CELL | $NOP_CELL |" >> "$GITHUB_STEP_SUMMARY"
+            IS_FROZEN=$(python3 -c "import json,sys; d=json.load(open('registry.json')); print('1' if sys.argv[1] in d.get('releases',{}).get('v0.1',{}).get('tasks',{}) else '0')" "$tid")
+            TESTS_TOUCHED=$(echo " $TESTS_CHANGED_TASKS " | grep -Fq " $tid " && echo "1" || echo "0")
+            ROB_CELL="⏭️ skipped (frozen)"
+            if [ "$IS_FROZEN" = "0" ] || [ "$TESTS_TOUCHED" = "1" ]; then
+              if [ ! -f "tasks/$tid/environment/Dockerfile" ]; then
+                ROB_CELL="⏭️ skipped (no Dockerfile)"
+              else
+                echo "=== Running zero-API Verifier Robustness Probes for $tid (frozen=$IS_FROZEN) ==="
+                ROB_FLAGS="--strict-nan"
+                if [ "$IS_FROZEN" = "0" ]; then
+                  ROB_FLAGS="$ROB_FLAGS --strict-duplicate-keys --strict-extreme-values"
+                else
+                  ROB_FLAGS="$ROB_FLAGS --no-strict-duplicate-keys --no-strict-extreme-values"
+                fi
+                if IMG_ID=$(docker build -q "tasks/$tid/environment"); then
+                  set +e
+                  docker run --rm --user 0:0 --network=none \
+                    -v "$PWD/tasks/$tid/task.toml:/task.toml:ro" \
+                    -v "$PWD/tasks/$tid/solution:/solution:ro" \
+                    -v "$PWD/tasks/$tid/tests:/tests:ro" \
+                    -v "$PWD/scripts/check_verifier_robustness.py:/tmp/check_verifier_robustness.py:ro" \
+                    "$IMG_ID" python3 /tmp/check_verifier_robustness.py --task-root / $ROB_FLAGS
+                  ROB_RC=$?
+                  set -e
+                  if [ "$ROB_RC" -eq 0 ]; then
+                    ROB_CELL="✅ passed"
+                  elif [ "$ROB_RC" -eq 3 ]; then
+                    ROB_CELL="⏭️ skipped (non-JSON answer)"
+                  else
+                    ROB_CELL="❌ failed"
+                    FAILED=1
+                  fi
+                else
+                  ROB_CELL="❌ docker build failed"
+                  FAILED=1
+                fi
+              fi
+            fi
+
+            echo "| \`$tid\` | $ORACLE_CELL | $NOP_CELL | $ROB_CELL |" >> "$GITHUB_STEP_SUMMARY"
           done
 
           if [ "$FAILED" -ne 0 ]; then
-            echo "::error::Harbor oracle/nop validation failed."
+            echo "::error::Harbor oracle/nop/robustness validation failed."
             exit 1
           fi

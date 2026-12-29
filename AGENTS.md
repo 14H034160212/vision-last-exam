@@ -25,8 +25,8 @@ Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh
 
 ## Scope, Titles & Required Commands
 
-- New task (`1 PR = 1 Task`): touch only one `tasks/<domain>-<slug>-<nnn>/` folder. Title: `[Task] <task-id>: <short summary>`.
-- Existing task fix (`task-fix`): touch only existing `v0.1` task folders (no mixed new tasks or outer repo files). Title: `[Fix] <scope>: <short summary>`.
+- New task (`1 PR = 1 Task`): touch only one `tasks/<domain>-<slug>-<nnn>/` folder. Title: `[Task] <task-id>: <short summary>`. Open against `main` by default (`main` stays frozen at `v0.1.1`; approved tasks and fixes auto-retarget and merge into `v0.2`).
+- Existing task fix (`task-fix`): touch only existing `v0.1` task folders (no mixed new tasks or outer repo files). Title: `[Fix] <scope>: <short summary>`. Never modify frozen `v0.1` media or ground truth in a PR (file a `design-todo` Issue instead).
 - Infra / docs (`infra`): touch no `tasks/` files. Title: `[Infra] <short summary>`.
 - Media `> 30 MiB` (never commit `> 30 MiB` to Git or use Git LFS):
   ```bash
@@ -37,8 +37,14 @@ Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh
   python3 scripts/validate_tasks.py tasks/<task-id>
   harbor run -p tasks/<task-id> --agent oracle   # must score 1.0
   harbor run -p tasks/<task-id> --agent nop      # must score 0.0
+  ws=$(mktemp -d) && cp -r tasks/<task-id>/environment/assets/. "$ws"
+  python3 scripts/check_verifier_robustness.py --task-root tasks/<task-id> --workspace "$ws" --log-dir "$(mktemp -d)"
   ```
-- For **infra/docs PRs**, run `python3 scripts/test_validate_tasks.py` and `python3 .github/scripts/test_sync_pr_queue.py`.
+- For **infra/docs PRs**, run all CI unit test suites and frozen README count check:
+  ```bash
+  for t in scripts/test_*.py .github/scripts/test_*.py; do python3 "$t"; done
+  python3 scripts/check_stats.py --verify-frozen
+  ```
 
 ## Style & Reviewer Agents
 

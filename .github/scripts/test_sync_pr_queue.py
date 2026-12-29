@@ -72,7 +72,7 @@ if args[0] == "api":
         marker.touch()
         print(json.dumps(pr))
     elif endpoint.endswith("/pulls/42/files?per_page=100"):
-        emit_list([{"filename": "tasks/bio-fixture-001/task.toml"}])
+        emit_list(fixture["files"])
     elif "/actions/workflows/ci.yml/runs?" in endpoint:
         print(json.dumps({"workflow_runs": fixture["runs"]}))
     elif endpoint.endswith("/pulls/42/reviews?per_page=100"):
@@ -129,9 +129,10 @@ class QueueWorkflowTests(unittest.TestCase):
                 requested_reviewers=(), assignees=(), reject_reviewers=(), silent_drop_reviewers=(),
                 reviewers_toml='default = ["reviewer"]\n', registry_obj=None,
                 advanced_head=None, updated_labels=None, pr_body=DEFAULT_NEW_TASK_BODY, updated_body=None,
-                review_state="approved", pr_action="synchronize",
+                review_state="approved", pr_action="synchronize", base_ref="main",
                 associated=(42,), ambiguous=False, other_fork=False, draft=False,
-                use_isolated_meta_dir=False, wf_path=".github/workflows/ci.yml"):
+                use_isolated_meta_dir=False, wf_path=".github/workflows/ci.yml",
+                files=({"filename": "tasks/bio-fixture-001/task.toml", "status": "added"},)):
         workflow = (ROOT / ".github/workflows/pr-queue.yml").read_text()
         # The routing step is the last step and its run block is shell source.
         script = textwrap.dedent(workflow.split("- name: Route PR queue state & reviewer", 1)[1]
@@ -155,12 +156,14 @@ class QueueWorkflowTests(unittest.TestCase):
                 "pr": {
                     "number": 42, "state": "open", "draft": draft, "user": {"login": "author"},
                     "body": pr_body,
+                    "base": {"ref": base_ref},
                     "head": {"sha": HEAD, "repo": {"full_name": "fork/vle"}, "ref": "task"},
                     "labels": [{"name": name} for name in (*initial_labels, *queue)],
                     "requested_reviewers": [{"login": u} for u in requested_reviewers],
                     "assignees": [{"login": u} for u in assignees],
                 },
                 "runs": list(runs), "reviews": list(reviews), "comments": list(comments),
+                "files": list(files),
                 "reject_reviewers": list(reject_reviewers),
                 "silent_drop_reviewers": list(silent_drop_reviewers),
                 "advanced_head": advanced_head, "updated_labels": updated_labels, "updated_body": updated_body,
@@ -295,6 +298,20 @@ class QueueWorkflowTests(unittest.TestCase):
         adds = [arg for e in edits if "--add-label" in e for arg in e[e.index("--add-label") + 1].split(",")]
         self.assertIn("task-fix", adds)
         self.assertNotIn("new-task", adds)
+
+    def test_repair_of_task_merged_after_v01_is_labeled_task_fix(self):
+        reg = {"releases": {"v0.1": {"tasks": {"bio-frozen-001": {"git_tree": "1234567"}}}}}
+        merged = {"filename": f"tasks/{TASK}/tests/evaluate.py", "status": "modified"}
+        frozen = {"filename": "tasks/bio-frozen-001/tests/evaluate.py", "status": "modified"}
+        for files in ([merged], [merged, frozen]):
+            with self.subTest(files=files):
+                # A repair has no Solvability Reason, so an empty body must not hold it.
+                m = self.execute(event="workflow_run", initial_labels=(), registry_obj=reg, runs=[ci()],
+                                 base_ref="v0.2", pr_body="", files=files)
+                edits, _ = self.assert_state(m, "waiting-on-reviewer", assigned=True)
+                adds = [arg for e in edits if "--add-label" in e for arg in e[e.index("--add-label") + 1].split(",")]
+                self.assertIn("task-fix", adds)
+                self.assertNotIn("new-task", adds)
 
     def test_two_reviewer_policy_assigns_two_and_requires_two_approvals(self):
         toml_two = 'reviewers_per_pr = 2\nrequired_approvals = 2\ndefault = ["rev1", "rev2", "rev3"]\n'
@@ -464,29 +481,31 @@ class QueueWorkflowTests(unittest.TestCase):
         reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
         m_fix = self.execute(event="workflow_run", initial_labels=(), registry_obj=reg, runs=[ci()])
         _, card_fix = self.assert_state(m_fix, "waiting-on-reviewer", assigned=True)
-        self.assertIn("| **Merge Target** | `main`", card_fix)
+        self.assertIn("| **Merge Target** | `v0.2`", card_fix)
 
 
-    def test_hold_borderline_added_before_write_prevents_merge_routing(self):
+    def test_v02_borderline_2_of_2_enters_ready_to_merge_keeping_label(self):
         m = self.execute(
             runs=[ci()], reviews=[review()],
-            updated_labels=("new-task", "v0.2-borderline", "ready-to-merge"),
+            updated_labels=("new-task", "v0.2-borderline"),
             reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
         )
         edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
-        self.assertFalse(any("--add-assignee" in e for e in edits))
-        self.assertTrue(any("--remove-label" in e and "ready-to-merge" in e for e in edits))
         card = next(x["payload"]["body"] for x in m if (x["payload"] or {}).get("body"))
-        self.assertIn("| **Queue State** | `v0.2-borderline` |", card)
+        self.assertTrue(any("--add-label" in e and "ready-to-merge" in e for e in edits))
+        self.assertTrue(any("--add-assignee" in e and "owner" in e for e in edits))
+        self.assertFalse(any("--remove-label" in e and "v0.2-borderline" in e for e in edits))
+        self.assertIn("| **Queue State** | `ready-to-merge (v0.2-borderline)` |", card)
 
-    def test_hold_borderline_removed_before_write_resumes_merge_routing(self):
+    def test_v02_borderline_removed_before_write_shows_standard_ready_state(self):
         m = self.execute(
             runs=[ci()], reviews=[review()], initial_labels=("new-task", "v0.2-borderline"),
             updated_labels=("new-task",),
             reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
         )
-        edits, _ = self.assert_state(m, "ready-to-merge")
+        edits, card = self.assert_state(m, "ready-to-merge")
         self.assertTrue(any("--add-assignee" in e and "owner" in e for e in edits))
+        self.assertIn("| **Queue State** | `ready-to-merge` |", card)
 
     def test_hold_design_added_before_write_clears_queue_without_routing(self):
         m = self.execute(
@@ -503,7 +522,7 @@ class QueueWorkflowTests(unittest.TestCase):
         m = self.execute(reviews=[review()], initial_labels=("new-task", "v0.2-borderline"))
         self.assert_state(m, None)
 
-    def test_v02_borderline_2_of_2_does_not_enter_ready_to_merge(self):
+    def test_v02_borderline_2_of_2_routes_to_v02_and_ready_to_merge(self):
         toml_m = 'reviewers_per_pr = 2\nrequired_approvals = 2\nauto_assign_categories = ["task-fix", "new-task"]\ndefault = ["rev1", "rev2"]\nmerge_maintainers = ["YihDu"]\n'
         m = self.execute(
             event="review_bridge",
@@ -514,24 +533,50 @@ class QueueWorkflowTests(unittest.TestCase):
             reviews=[review("APPROVED", user="rev1"), review("APPROVED", user="rev2")],
         )
         edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        card = next(x["payload"]["body"] for x in m if (x["payload"] or {}).get("body"))
         self.assertTrue(any("--remove-label" in e and "waiting-on-reviewer" in e for e in edits))
-        self.assertFalse(any("--add-label" in e and "ready-to-merge" in e for e in edits))
-        self.assertFalse(any("--add-assignee" in e and "YihDu" in e for e in edits))
-        card = [x["payload"]["body"] for x in m if x.get("payload") and "body" in x["payload"]][0]
-        self.assertIn("`v0.2-borderline`", card)
+        self.assertTrue(any("--add-label" in e and "ready-to-merge" in e for e in edits))
+        self.assertTrue(any("--add-assignee" in e and "YihDu" in e for e in edits))
+        self.assertFalse(any("--remove-label" in e and "v0.2-borderline" in e for e in edits))
+        self.assertIn("| **Queue State** | `ready-to-merge (v0.2-borderline)` |", card)
+        self.assertIn("| **Merge Target** | `v0.2`", card)
         self.assertIn("`2 / 2`", card)
 
     def test_new_task_missing_pr_evidence_holds_without_assigning_reviewers(self):
         m = self.execute(
             event="workflow_run",
             runs=[ci()],
-            pr_body="## Summary\n<!-- Solvability Reason placeholder -->\n- **Solvability Reason:**\n- **Frontier Model Failure:**\n",
+            pr_body="## Summary\n<!-- Solvability Reason placeholder -->\n- **Solvability Reason:**\n- **Frontier Model Self-Evaluation:**\n",
             reviewers_toml='auto_assign_categories = ["task-fix", "new-task"]\ndefault = ["rev1", "rev2"]\n',
         )
         _, card = self.assert_state(m, "waiting-on-author", assigned=False)
         self.assertIn("❌ Missing PR evidence", card)
-        self.assertIn("Solvability Reason", card)
-        self.assertIn("Frontier Model Failure", card)
+        self.assertIn("PR description", card)
+
+    def test_untouched_repository_template_does_not_count_as_evidence(self):
+        template = (ROOT / ".github/pull_request_template.md").read_text(encoding="utf-8")
+        ticked = template.replace("[ ] New Task", "[x] New Task").replace("**Task ID(s):** ``", f"**Task ID(s):** `{TASK}`")
+        self.assertNotEqual(ticked, template)
+        for name, body in (("untouched", template), ("type and id only", ticked)):
+            with self.subTest(name):
+                m = self.execute(
+                    event="workflow_run",
+                    runs=[ci()],
+                    pr_body=body,
+                    reviewers_toml='auto_assign_categories = ["task-fix", "new-task"]\ndefault = ["rev1", "rev2"]\n',
+                )
+                _, card = self.assert_state(m, "waiting-on-author", assigned=False)
+                self.assertIn("❌ Missing PR evidence", card)
+
+    def test_new_task_authoring_link_passes_zero_api_template_gate(self):
+        m = self.execute(
+            event="workflow_run",
+            runs=[ci()],
+            pr_body="See authoring/PROVENANCE.md for details.",
+            reviewers_toml='auto_assign_categories = ["task-fix", "new-task"]\ndefault = ["rev1", "rev2"]\n',
+        )
+        _, card = self.assert_state(m, "waiting-on-reviewer", assigned=True)
+        self.assertIn("✅ PR evidence present", card)
 
     def test_new_task_edited_pr_body_unblocks_and_assigns_reviewers(self):
         m = self.execute(
@@ -856,6 +901,180 @@ class QueueWorkflowTests(unittest.TestCase):
             reviewers_toml=toml_staged,
         )
         self.assert_state(m4, "waiting-on-reviewer", assigned=True)
+
+
+    def test_pick_reviewers_prefers_lowest_cumulative_workload(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_spq", ROOT / ".github" / "scripts" / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        orig_cfg = mod.load_reviewer_config
+        try:
+            mod.load_reviewer_config = lambda: {
+                "categories": {"new-task": ["rev_busy", "rev_mid", "rev_idle"]},
+                "domains": {},
+            }
+            picked = mod.pick_reviewers(
+                "phys-demo-001",
+                pr_author="someone",
+                pr_number=999,
+                count=2,
+                category="new-task",
+                workloads={"rev_busy": 40, "rev_mid": 20, "rev_idle": 5},
+            )
+            self.assertEqual(picked, ["rev_idle", "rev_mid"])
+        finally:
+            mod.load_reviewer_config = orig_cfg
+
+    def test_ready_to_merge_retargets_base_from_main_to_v02(self):
+        # 1. PR targeting main retargets automatically to v0.2 once ready-to-merge.
+        m1 = self.execute(
+            event="review_bridge",
+            queue=["waiting-on-reviewer"],
+            runs=[ci()],
+            reviews=[review("APPROVED")],
+            base_ref="main",
+        )
+        _, card1 = self.assert_state(m1, "ready-to-merge", assigned=False)
+        patches1 = [
+            x["payload"] for x in m1
+            if x["args"][0] == "api" and x["args"][1].endswith("/pulls/42") and "PATCH" in x["args"]
+        ]
+        self.assertEqual(patches1, [{"base": "v0.2"}])
+        self.assertIn("base branch set to `v0.2`", card1)
+
+        # 2. PR already targeting v0.2 does not issue a redundant PATCH.
+        m2 = self.execute(
+            event="review_bridge",
+            queue=["waiting-on-reviewer"],
+            runs=[ci()],
+            reviews=[review("APPROVED")],
+            base_ref="v0.2",
+        )
+        patches2 = [
+            x["payload"] for x in m2
+            if x["args"][0] == "api" and x["args"][1].endswith("/pulls/42") and "PATCH" in x["args"]
+        ]
+        self.assertEqual(patches2, [])
+
+    def test_stale_ai_needs_fix_label_is_cleared_when_entering_reviewer_queue(self):
+        # 1. Active bounce keeps `ai:needs-fix` while in `waiting-on-author`.
+        active_bounce = {
+            "id": 201,
+            "user": {"login": "github-actions[bot]", "type": "Bot"},
+            "author_association": "NONE",
+            "body": f"<!-- vle-ai-prescreen-v1 -->\n<!-- vle-ai-prescreen-v1-bounce:{HEAD} -->\nNeeds fix",
+        }
+        m_hold = self.execute(
+            event="workflow_run",
+            initial_labels=("new-task", "ai:needs-fix"),
+            runs=[ci()],
+            comments=[active_bounce],
+        )
+        edits_hold, _ = self.assert_state(m_hold, "waiting-on-author", assigned=False)
+        self.assertFalse(any("--remove-label" in e and "ai:needs-fix" in e for e in edits_hold))
+
+        # 2. After author pushes a new commit (bounce SHA is stale), entering `waiting-on-reviewer`
+        #    automatically clears the stale `ai:needs-fix` label.
+        stale_bounce = {
+            "id": 202,
+            "user": {"login": "github-actions[bot]", "type": "Bot"},
+            "author_association": "NONE",
+            "body": f"<!-- vle-ai-prescreen-v1 -->\n<!-- vle-ai-prescreen-v1-bounce:{OLD_HEAD} -->\nOld bounce",
+        }
+        m_clear = self.execute(
+            event="workflow_run",
+            initial_labels=("new-task", "ai:needs-fix"),
+            runs=[ci()],
+            comments=[stale_bounce],
+        )
+        edits_clear, _ = self.assert_state(m_clear, "waiting-on-reviewer", assigned=True)
+        self.assertTrue(any("--remove-label" in e and "ai:needs-fix" in e for e in edits_clear))
+
+    def test_placeholder_frontier_self_eval_or_pending_ai_disclosure_blocks_at_zero_cost(self):
+        # 1. Explicit "pending" frontier self-eval even when authoring/ is referenced -> held at $0.
+        pending_body = (
+            "## Summary\n"
+            "- **Solvability Reason:** Detailed geometric derivation in `authoring/README.md`.\n"
+            "- **Frontier Model Failure:** pending (will run GPT-6.3 Astra next week).\n"
+        )
+        m1 = self.execute(event="workflow_run", runs=[ci()], pr_body=pending_body)
+        _, card1 = self.assert_state(m1, "waiting-on-author", assigned=False)
+        self.assertIn("Frontier Model Self-Evaluation", card1)
+
+        # 2. Checked AI disclosure saying human review is pending -> held at $0.
+        pending_ai_body = (
+            "## Summary\n"
+            "- **Solvability Reason:** Detailed visual proof across frames 10-40.\n"
+            "- **Frontier Model Failure:** GPT-6.3 Astra high scored 0/1.\n"
+            "- [x] **AI usage disclosure:** Human review of prompt and disclosures is pending.\n"
+        )
+        m2 = self.execute(event="workflow_run", runs=[ci()], pr_body=pending_ai_body)
+        _, card2 = self.assert_state(m2, "waiting-on-author", assigned=False)
+        self.assertIn("AI Usage Disclosure", card2)
+
+        # 3. Completed self-eval mentioning "independent" must NOT false-positive.
+        good_body = (
+            "## Summary\n"
+            "- **Solvability Reason:** Independent measurements in `authoring/notes.md`.\n"
+            "- **Frontier Model Failure:** GPT-6.3 Astra xhigh scored 0/1 on an independent blind run.\n"
+            "- [x] **AI usage disclosure:** Human verified all outputs.\n"
+        )
+        m3 = self.execute(event="workflow_run", runs=[ci()], pr_body=good_body)
+        self.assert_state(m3, "waiting-on-reviewer", assigned=True)
+
+        # 4. Negated pending phrases must NOT false-positive.
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_spq_ph", ROOT / ".github" / "scripts" / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        negated_body = (
+            "## Summary\n"
+            "- **Solvability Reason:** Full proof in `authoring/notes.md`.\n"
+            "- **Frontier Model Self-Evaluation:** Frontier model scored 0/1, no pending items; self-eval: **not** `pending`.\n"
+            "- [x] **AI usage disclosure:** Human review not pending (all prompts verified).\n"
+            "## Notes\n"
+            "- TBD future follow-up benchmark ideas unrelated to this PR.\n"
+        )
+        self.assertEqual(mod.missing_new_task_evidence(negated_body), [])
+
+        # 5. Multiline frontier TBD/Pending bullets MUST be caught even with authoring/ link.
+        multiline_tbd = (
+            "## Summary\n"
+            "- **Solvability Reason:** See `authoring/notes.md`.\n"
+            "- **Frontier Model Self-Evaluation:**\n"
+            "  - `TBD`\n"
+        )
+        self.assertTrue(any("Frontier Model" in x for x in mod.missing_new_task_evidence(multiline_tbd)))
+
+        heading_pending = (
+            "## Solvability\nSee `authoring/notes.md`.\n"
+            "## Frontier Model Evaluation Status\n"
+            "- **Pending:** waiting for centralized run.\n"
+        )
+        self.assertTrue(any("Frontier Model" in x for x in mod.missing_new_task_evidence(heading_pending)))
+
+        # 6. Standalone "Human review pending" MUST be caught even with authoring/ link.
+        standalone_hr = (
+            "## Summary\n"
+            "- **Solvability Reason:** See `authoring/notes.md`.\n"
+            "- **Frontier Model Self-Evaluation:** GPT-6.3 Astra scored 0/1.\n"
+            "Human review pending\n"
+        )
+        self.assertTrue(any("AI Usage Disclosure" in x for x in mod.missing_new_task_evidence(standalone_hr)))
+
+        # 7. Combined Solvability/Frontier heading followed by "Harbor verification is pending in CI"
+        #    must NOT false-positive (matches live PR #172 / #192 layout).
+        harbor_pending_body = (
+            "### Solvability Reason & Frontier Failure\n"
+            "**Solvability Reason** — Clear geometric cues across all frames.\n\n"
+            "**Frontier Model Failure** — GPT-6.3 Astra xhigh scored 0/1 offline.\n\n"
+            "Local Docker access was unavailable. Harbor verification is pending in CI.\n"
+        )
+        self.assertEqual(mod.missing_new_task_evidence(harbor_pending_body), [])
 
 
 if __name__ == "__main__":

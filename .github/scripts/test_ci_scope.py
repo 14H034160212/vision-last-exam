@@ -73,7 +73,7 @@ class MergeScopeTests(unittest.TestCase):
         self.checkout_merge()
         self.assertTrue(self.scope(self.event_base))
         values = self.detect(head=self.tip)
-        self.assertEqual(values, {"pr_base": self.base, "changed_tasks": TASK})
+        self.assertEqual(values, {"pr_base": self.base, "changed_tasks": TASK, "tests_changed_tasks": ""})
         self.assertEqual(self.scope(values["pr_base"]), [])
         self.assertIn("PR_HEAD: ${{ github.event.pull_request.head.sha }}", CI)
         self.assertIn("PR_BASE: ${{ steps.detect.outputs.pr_base }}", CI)
@@ -86,7 +86,19 @@ class MergeScopeTests(unittest.TestCase):
         merge = self.git("commit-tree", tree, "-p", self.base, "-p", tip, "-m", "test")
         self.git("checkout", "-q", "--detach", merge)
         self.assertEqual(self.detect(head=tip), {
-            "pr_base": self.base, "changed_tasks": f"{TASK} phys-other-001"
+            "pr_base": self.base, "changed_tasks": f"{TASK} phys-other-001", "tests_changed_tasks": ""
+        })
+
+    def test_tests_changed_tasks_tracks_only_tests_subtree(self):
+        self.base = self.event_base
+        tip = self.commit(f"tasks/{TASK}/tests/evaluate.py", "tasks/phys-other-001/instruction.md")
+        tree = self.git("rev-parse", "HEAD^{tree}")
+        merge = self.git("commit-tree", tree, "-p", self.base, "-p", tip, "-m", "test")
+        self.git("checkout", "-q", "--detach", merge)
+        self.assertEqual(self.detect(head=tip), {
+            "pr_base": self.base,
+            "changed_tasks": f"{TASK} phys-other-001",
+            "tests_changed_tasks": TASK,
         })
 
     def test_real_scope_violations_remain_visible(self):
@@ -95,6 +107,19 @@ class MergeScopeTests(unittest.TestCase):
         self.assertIn("other.md", errors)
         self.assertIn("tests/gt.json", errors)
         self.assertNotIn("README.md", errors)
+
+    def test_non_ascii_paths_stay_inside_their_task(self):
+        note = f"tasks/{TASK}/authoring/提示.md"
+        self.base = self.event_base
+        for paths in ((note,), (note, f"tasks/{TASK}/instruction.md")):
+            with self.subTest(paths=paths):
+                self.git("checkout", "-q", "--detach", self.base)
+                tip = self.commit(*paths)
+                tree = self.git("rev-parse", "HEAD^{tree}")
+                merge = self.git("commit-tree", tree, "-p", self.base, "-p", tip, "-m", "test")
+                self.git("checkout", "-q", "--detach", merge)
+                self.assertEqual(self.detect(head=tip), {"pr_base": self.base, "changed_tasks": TASK, "tests_changed_tasks": ""})
+                self.assertEqual(self.scope(self.base), [])
 
     def test_mismatched_checkout_or_missing_parent_fails_closed(self):
         self.detect(head=self.event_base, fail=True)
@@ -111,10 +136,19 @@ class MergeScopeTests(unittest.TestCase):
         self.detect(head=self.tip, fail=True)
 
     def test_non_pr_events_do_not_need_merge_parents(self):
-        self.assertEqual(self.detect(event="push"), {"changed_tasks": ""})
-        self.assertEqual(self.detect(event="workflow_dispatch"), {"changed_tasks": ""})
+        self.assertEqual(self.detect(event="push"), {"changed_tasks": "", "tests_changed_tasks": ""})
+        self.assertEqual(self.detect(event="workflow_dispatch"), {"changed_tasks": "", "tests_changed_tasks": ""})
         self.assertEqual(self.detect(event="workflow_dispatch", task=TASK),
-                         {"changed_tasks": TASK})
+                         {"changed_tasks": TASK, "tests_changed_tasks": TASK})
+
+    def test_harbor_robustness_step_wires_frozen_flags_and_skip_code(self):
+        self.assertIn("scripts/check_verifier_robustness.py", CI)
+        self.assertIn("--strict-duplicate-keys", CI)
+        self.assertIn("--no-strict-duplicate-keys", CI)
+        self.assertIn("--strict-duplicate-keys --strict-extreme-values", CI)
+        self.assertIn("--no-strict-duplicate-keys --no-strict-extreme-values", CI)
+        self.assertIn('elif [ "$ROB_RC" -eq 3 ]; then', CI)
+        self.assertIn('-v "$PWD/tasks/$tid/task.toml:/task.toml:ro"', CI)
 
 
 if __name__ == "__main__":

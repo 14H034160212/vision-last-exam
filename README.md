@@ -9,6 +9,7 @@
   <a href="https://vision-last-exam.github.io/leaderboard/"><img src="https://img.shields.io/badge/Leaderboard-Live%20Results-0969da?style=flat-square" alt="Leaderboard"></a>
   <a href="https://huggingface.co/datasets/vision-last-exam/vle-assets"><img src="https://img.shields.io/badge/Hugging%20Face-vle--assets-ffd21e?style=flat-square&logo=huggingface&logoColor=black" alt="Hugging Face Assets"></a>
   <a href="https://harborframework.com/"><img src="https://img.shields.io/badge/Harbor-1.4-2da44e?style=flat-square" alt="Harbor 1.4"></a>
+  <a href="https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/Release-v0.1.1%20(Frozen)-0969da?style=flat-square" alt="v0.1.1 Pre-release"></a>
   <a href="tasks/README.md"><img src="https://img.shields.io/badge/Tasks-122%20(v0.1)-8250df?style=flat-square" alt="122 Tasks (v0.1)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6e7781?style=flat-square" alt="MIT License"></a>
 </p>
@@ -33,6 +34,12 @@ Release `v0.1` packages **122 standardized [Harbor 1.4](https://harborframework.
 > [!IMPORTANT]
 > **Call for `v0.2` Tasks & Paper Co-Authorship (Cutoff: Jan 10, 2027, 12:00 PM UTC+8):**
 > We are actively accepting community tasks for `v0.2`. High-quality contributions submitted before the cutoff that pass `2 / 2` review and ship in the official release qualify for **paper co-authorship** (`>= 3.0` points, or via domain review / core infra). See [Contributing](#contributing), [Submission Guide](docs/CONTRIBUTING.md), and [Task Design Criteria](docs/TASK_DESIGN.md).
+
+## News
+
+- **`[2026-12-28]`** Published the frozen [`v0.1.1` pre-release](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1) — `main` stays frozen at 122 tasks for exact baseline reproducibility (known early bugs are tracked and fixed on `v0.2`).
+- **`[2026-12-28]`** Opened the active [`v0.2` pre-release branch](https://github.com/vision-last-exam/vision-last-exam/tree/v0.2) — the first batch of community new tasks and `task-fix` patches is already merged; all approved fixes and new tasks now ship into `v0.2`.
+- **`[2026-12-23]`** Released **Vision's Last Exam (`v0.1`)** with 122 Harbor 1.4 tasks and 10 frontier model evaluations on the [live leaderboard](https://vision-last-exam.github.io/leaderboard/).
 
 ## Main Results
 
@@ -130,6 +137,7 @@ harbor run -p tasks/med-brain-mri-tumor-001 --agent nop      # must score 0.0
 harbor run -p tasks/ --agent oracle -n 4
 ```
 
+- **Branches & Releases:** Stay on `main` (or tag [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)) to reproduce the frozen 122-task `v0.1` leaderboard; run `git checkout v0.2` to explore the latest merged bug fixes and community `v0.2` tasks.
 - **Strict Binary Grading:** Every verifier writes discrete `0` or `1` to `/logs/verifier/reward.txt` (exact all-items pass for matching, classification, ordering, and multi-item tasks) and logs continuous diagnostics to `/logs/verifier/report.json`.
 - **Airgapped Evaluation:** `task.toml` keeps `network_mode = "public"` for Harbor/OpenSandbox scheduling compatibility; benchmark evaluations run under strict network isolation (`egress-profile: inference-only` or Docker `--internal`) with web search/fetch disabled.
 - **Large Assets (`> 30 MiB`):** New tasks exceeding `30 MiB` host media on Hugging Face ([`vision-last-exam/vle-assets`](https://huggingface.co/datasets/vision-last-exam/vle-assets)) via `scripts/stage_large_assets.py` with SHA-256 verification at image build time.
@@ -319,16 +327,18 @@ If you use Vision's Last Exam (VLE) in your research, please cite:
 
 ### How to Participate & Full Guides
 
-- **New Tasks (`[Task]`):** Submit `1 PR = 1 Task` meeting the 4 design criteria (positioning & originality, beyond human limits & frontier-unsolved, closed `Solvability Reason`, anti-cheat & verifier rigor); approved new tasks merge into the `v0.2` pre-release branch first and promote into `main` upon release curation.
-- **Existing Task Fixes (`[Fix]`):** Batch same-class `v0.1.x` fixes into one PR without altering frozen `v0.1` media or ground truth; open an [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) for `v0.2` solvability or calibration proposals.
+- **New Tasks (`[Task]`):** Submit `1 PR = 1 Task` (against `main` by default) meeting the 4 design criteria (positioning & originality, beyond human limits with frontier model self-eval, closed `Solvability Reason`, anti-cheat & verifier rigor); approved `2 / 2` tasks (both `Strong Accept` and `v0.2-borderline`-tagged candidates) auto-retarget and merge into the active `v0.2` pre-release staging branch for scheduled full-model evaluation and final `v0.2.0` release curation into `main` (see [docs/CONTRIBUTING.md §4](docs/CONTRIBUTING.md#4-public-attribution--co-authorship)).
+- **Existing Task Fixes (`[Fix]`):** Batch same-class mechanical fixes into one PR without altering frozen `v0.1` media or ground truth (`main` stays frozen at `v0.1.1`; approved fixes auto-retarget and merge into `v0.2`). Open an [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) for `v0.2` solvability or calibration proposals.
 - **Full documentation:** [Submission, Engineering & Attribution Guide](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh.md)) · [Task Design & Acceptance Criteria](docs/TASK_DESIGN.md) ([中文](docs/TASK_DESIGN_zh.md)) · [Coding Agent Rules](AGENTS.md)
 
 ## Authors & Contributors
 
-- **Project Leads:** [Tongxu Luo](https://github.com/tongxuluo), [Jiaxi Bi](https://github.com/bijiaxihh), [Rongsheng Wang](https://github.com/WangRongsheng), [Ke Ji](https://github.com/1KE-JI), [Fan Bu](https://github.com/ciwei6107563), [Yihang Du](https://github.com/YihDu)
-- **Core Contributors (Alphabetized):** Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou
-- **Open-Source Contributors:** [@2018cx](https://github.com/2018cx), [@DjangoJungle](https://github.com/DjangoJungle), [@jweihe](https://github.com/jweihe) _(updated as PRs merge)_
-- **Corresponding Authors:** Xierui Song, David Tang, Benyou Wang
+| Role | Members |
+| :--- | :--- |
+| **Project Leads** | [Tongxu Luo](https://github.com/tongxuluo), [Jiaxi Bi](https://github.com/bijiaxihh), [Rongsheng Wang](https://github.com/WangRongsheng), [Ke Ji](https://github.com/1KE-JI), [Fan Bu](https://github.com/ciwei6107563), [Yihang Du](https://github.com/YihDu) |
+| **Core Contributors** *(Alphabetized)* | Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou |
+| **Open-Source Contributors** *(auto-updated)* | <!-- OPEN_SOURCE_CONTRIBUTORS:START -->[@2018cx](https://github.com/2018cx), [@Alita-xky](https://github.com/Alita-xky), [@Bobyue0118](https://github.com/Bobyue0118), [@cdb342](https://github.com/cdb342), [@chenxz1111](https://github.com/chenxz1111), [@DjangoJungle](https://github.com/DjangoJungle), [@Gdw040199](https://github.com/Gdw040199), [@Hoyant-Su](https://github.com/Hoyant-Su), [@Jerry391](https://github.com/Jerry391), [@junhua-l](https://github.com/junhua-l), [@jweihe](https://github.com/jweihe), [@TinyTigerPan](https://github.com/TinyTigerPan), [@VoyageWang](https://github.com/VoyageWang), [@yhzhu99](https://github.com/yhzhu99), [@YinBo0927](https://github.com/YinBo0927), [@yisuanwang](https://github.com/yisuanwang)<!-- OPEN_SOURCE_CONTRIBUTORS:END --> |
+| **Corresponding Authors** | Xierui Song, David Tang, Benyou Wang |
 
 ## Community
 

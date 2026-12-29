@@ -9,6 +9,7 @@
   <a href="https://vision-last-exam.github.io/leaderboard/"><img src="https://img.shields.io/badge/Leaderboard-Live%20Results-0969da?style=flat-square" alt="实时榜单"></a>
   <a href="https://huggingface.co/datasets/vision-last-exam/vle-assets"><img src="https://img.shields.io/badge/Hugging%20Face-vle--assets-ffd21e?style=flat-square&logo=huggingface&logoColor=black" alt="Hugging Face 资源库"></a>
   <a href="https://harborframework.com/"><img src="https://img.shields.io/badge/Harbor-1.4-2da44e?style=flat-square" alt="Harbor 1.4"></a>
+  <a href="https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/Release-v0.1.1%20(Frozen)-0969da?style=flat-square" alt="v0.1.1 冻结预发布版"></a>
   <a href="tasks/README_zh.md"><img src="https://img.shields.io/badge/Tasks-122%20(v0.1)-8250df?style=flat-square" alt="122 道任务 (v0.1)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6e7781?style=flat-square" alt="MIT License"></a>
 </p>
@@ -33,6 +34,12 @@
 > [!IMPORTANT]
 > **`v0.2` 公开征题与 Paper 共同作者截止提醒（2027 年 1 月 10 日 12:00 UTC+8）：**
 > 仓库现面向社区开放 `v0.2` 新任务投稿！截止时间前提交、通过 `2 / 2` 审题并入选正式发布版本的高质量贡献可计入 **Paper 共同作者署名**（累计 `>= 3.0` 分，或通过领域审题 / 核心基建路径）。详见 [参与贡献](#参与贡献)、[投稿与署名指南](docs/CONTRIBUTING_zh.md) 及 [题目设计标准](docs/TASK_DESIGN_zh.md)。
+
+## 最新动态
+
+- **`[2026-12-28]`** 发布冻结基线预发布版 [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)——`main` 保持 122 题冻结以确保早期评测结果可复现（已知早期 bug 均在 `v0.2` 中持续修复）。
+- **`[2026-12-28]`** 开启活跃开发分支 [`v0.2`](https://github.com/vision-last-exam/vision-last-exam/tree/v0.2)——首批社区新题与 `task-fix` 修复已合入；后续所有通过审题的修复与新题均统一合入 `v0.2`。
+- **`[2026-12-23]`** 正式开源 **Vision's Last Exam (`v0.1`)**，发布 122 道 Harbor 1.4 任务及 10 个前沿模型的 [实时榜单](https://vision-last-exam.github.io/leaderboard/) 评测结果。
 
 ## 主榜评测结果
 
@@ -130,6 +137,7 @@ harbor run -p tasks/med-brain-mri-tumor-001 --agent nop      # 必须得 0.0
 harbor run -p tasks/ --agent oracle -n 4
 ```
 
+- **版本分支说明：** 复现冻结的 122 题 `v0.1` 榜单请使用默认 `main` 分支（或 tag [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)）；体验最新已合入的 bug 修复与社区新题请切换至 `git checkout v0.2`。
 - **严格二值主榜评分：** 所有任务向 `/logs/verifier/reward.txt` 输出离散 `0` 或 `1`（匹配、分类、排序与多子项任务均执行全匹配判分），详细连续指标与误差写入 `/logs/verifier/report.json`。
 - **严格断网评测：** `task.toml` 保持 `network_mode = "public"` 以兼容 Harbor / OpenSandbox 调度；实际评测在严格网络隔离（`egress-profile: inference-only` 或 Docker `--internal`）下执行，禁用联网搜索与抓取工具。
 - **大文件媒体托管（`> 30 MiB`）：** 超过 `30 MiB` 的新任务通过 `scripts/stage_large_assets.py` 托管至 Hugging Face（[`vision-last-exam/vle-assets`](https://huggingface.co/datasets/vision-last-exam/vle-assets)），并在镜像构建阶段执行 SHA-256 校验。
@@ -319,16 +327,18 @@ harbor run -p tasks/ --agent oracle -n 4
 
 ### 参与方式与规范文档
 
-- **提交新任务（`[Task]`）：** 遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与前沿模型未饱和、闭合 `Solvability Reason`、防作弊与严谨判分）；通过 `2 / 2` 审题后先合入 `v0.2` 预发布分支，经全量评测与终审筛选后统一合入 `main` 发布。
-- **修复现有任务（`[Fix]`）：** 不改冻结 `v0.1` 素材与真值的同类修复打包为单个 PR；涉及可解性、标定或重做的建议请通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 归入 `v0.2`。
+- **提交新任务（`[Task]`）：** 默认提向 `main` 并遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与主流前沿模型自测、闭合 `Solvability Reason`、防作弊与严谨判分）；通过 `2 / 2` 审题的新题（含 `Strong Accept` 与保留 `v0.2-borderline` 标签的候选池题目）均自动切基线并先合入活跃的 `v0.2` 预发布分支，统一参与全量前沿模型评测后，按实测表现与领域平衡择优进入 `v0.2.0` 正式版（`main`）（详见 [docs/CONTRIBUTING_zh.md §4](docs/CONTRIBUTING_zh.md)）。
+- **修复现有任务（`[Fix]`）：** 不改冻结 `v0.1` 素材与真值的同类机械修复打包为单个 PR（`main` 保持 `v0.1.1` 冻结，满 2 票后自动切基线并合入 `v0.2`）；涉及可解性、标定或重做的建议请通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 归入 `v0.2`。
 - **详细文档：** [提交流程、工程规范与完整署名细则](docs/CONTRIBUTING_zh.md)（[English](docs/CONTRIBUTING.md)） · [题目设计与验收标准](docs/TASK_DESIGN_zh.md)（[English](docs/TASK_DESIGN.md)） · [编程 Agent 规范](AGENTS.md)
 
 ## 作者与贡献者
 
-- **Project Leads：** [Tongxu Luo](https://github.com/tongxuluo)、[Jiaxi Bi](https://github.com/bijiaxihh)、[Rongsheng Wang](https://github.com/WangRongsheng)、[Ke Ji](https://github.com/1KE-JI)、[Fan Bu](https://github.com/ciwei6107563)、[Yihang Du](https://github.com/YihDu)
-- **Core Contributors (Alphabetized)：** Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou
-- **Open-Source Contributors：** [@2018cx](https://github.com/2018cx)、[@DjangoJungle](https://github.com/DjangoJungle)、[@jweihe](https://github.com/jweihe) _（随 PR 合入持续更新）_
-- **Corresponding Authors：** Xierui Song, David Tang, Benyou Wang
+| 角色 | 成员 |
+| :--- | :--- |
+| **Project Leads** | [Tongxu Luo](https://github.com/tongxuluo)、[Jiaxi Bi](https://github.com/bijiaxihh)、[Rongsheng Wang](https://github.com/WangRongsheng)、[Ke Ji](https://github.com/1KE-JI)、[Fan Bu](https://github.com/ciwei6107563)、[Yihang Du](https://github.com/YihDu) |
+| **Core Contributors** *(按字母序)* | Zhe Cao, Yuxin Chen, Jingyuan Hu, Zilong Huang, Tianjie Ju, Ziran Li, Aiden Lin, Siqi Rao, Jiaming Wang, Minghao Wu, Longtai Xie, Fei Xiong, Chenming Xu, Ziang Ye, Ruijie Zhang, Zijing Zhang, Guo Zhu, Qiming Zhu, Wenting Zou |
+| **Open-Source Contributors** *(自动更新)* | <!-- OPEN_SOURCE_CONTRIBUTORS:START -->[@2018cx](https://github.com/2018cx)、[@Alita-xky](https://github.com/Alita-xky)、[@Bobyue0118](https://github.com/Bobyue0118)、[@cdb342](https://github.com/cdb342)、[@chenxz1111](https://github.com/chenxz1111)、[@DjangoJungle](https://github.com/DjangoJungle)、[@Gdw040199](https://github.com/Gdw040199)、[@Hoyant-Su](https://github.com/Hoyant-Su)、[@Jerry391](https://github.com/Jerry391)、[@junhua-l](https://github.com/junhua-l)、[@jweihe](https://github.com/jweihe)、[@TinyTigerPan](https://github.com/TinyTigerPan)、[@VoyageWang](https://github.com/VoyageWang)、[@yhzhu99](https://github.com/yhzhu99)、[@YinBo0927](https://github.com/YinBo0927)、[@yisuanwang](https://github.com/yisuanwang)<!-- OPEN_SOURCE_CONTRIBUTORS:END --> |
+| **Corresponding Authors** | Xierui Song, David Tang, Benyou Wang |
 
 ## 社区
 

@@ -29,13 +29,13 @@ Classify by the **primary bottleneck that defeats human observers**:
 ### 1.3 Originality & Duplication Policy
 
 - **Core criterion:** Whether the underlying visual bottleneck or physical inference mechanism undergoes a qualitative change.
-- **Not accepted (near-duplicate variants):** Changing only the video source, scene, subject, language, or item count while retaining the same underlying solving mechanism (`v0.1` multi-variant series are retained as frozen baseline items; community PRs do not accept near-duplicate variants).
+- **Not accepted (near-duplicate reskins):** Changing only the video source, scene, subject, language, or item count while retaining the same underlying solving mechanism (`v0.1` multi-variant series are retained as frozen baseline items; pure near-duplicate reskins are not accepted). When a same-source or same-series derivation introduces a clear new dimension or difficulty leap and is accepted by exception after review, it is credited at `0.25` points (capped at `1.5` points per source, see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - **Strict review (adjacent tasks):** Same domain with a distinct physical/visual mechanism (e.g., silent piano key geometry vs. fretless erhu bowing vs. rolling-shutter string standing waves), or a qualitative leap in information deprivation and complexity (e.g., 52-card shuffle to 136-tile identical-back mahjong shuffle). Crowded categories (especially Capability III) are held to a stricter bar.
 - **Prioritized:** New domains outside the current 12, or wholly original paradigms within existing domains—particularly strengthening **II. Hyper-Capacity** and **I. Micro-Perception**.
 
 ---
 
-## 2. Difficulty Threshold: Beyond Human Limits & Frontier Unsolved
+## 2. Difficulty Threshold: Beyond Human Limits & Frontier Self-Evaluation
 
 ### 2.1 Beyond Human Visual & Reasoning Limits
 
@@ -47,10 +47,10 @@ Even when trained observers are allowed unlimited pausing, frame-stepping, slow-
 4. **Pseudo hyper-capacity:** Too few targets or salient color/appearance cues (e.g., tracking 6–9 distinctly colored balls).
 5. **Solved by classical CV:** Standard-background dense tracking reliably solved by off-the-shelf classical multi-object tracking pipelines.
 
-### 2.2 Frontier Unsolved
+### 2.2 Frontier Model Self-Evaluation
 
-- **Baseline gate:** Under strictly airgapped execution (`web_search = 0`), demonstrate failure (`reward = 0`) on **at least 1 flagship frontier model**—`Claude Opus 5.6 xhigh` or `GPT-6.3 Astra xhigh`.
-- **Failure attribution:** Provide failure logs and a brief attribution (in the PR description or `authoring/`) confirming the failure stems from visual perception or physical reasoning limits rather than prompt ambiguity, formatting traps, or container timeouts.
+- **Self-evaluation requirement:** Run **at least 1 mainstream frontier model** (not restricted to a single vendor or effort tier—GPT, Claude, Gemini, Qwen, etc. all qualify) and report the model name, whether execution was airgapped (`web_search = 0`), the outcome, and a brief analysis in the PR description or `authoring/`.
+- **Failure encouraged, high-quality passes still welcome:** Demonstrating a genuine visual or physical reasoning failure (`reward = 0`) is strongly encouraged. However, if the tested model solves the task and the author still believes the task is high-quality with a meaningful visual bottleneck, **feel free to submit the PR with a brief rationale**—maintainers and reviewers will evaluate it carefully rather than auto-rejecting on a single pass.
 
 ---
 
@@ -59,7 +59,7 @@ Even when trained observers are allowed unlimited pausing, frame-stepping, slow-
 ### 3.1 Well-Posedness & Objective Ground Truth
 
 - **Ideal-observer standard:** Under strictly airgapped execution with no web search or external memory, the files in `/workspace/` and `instruction.md` must contain sufficient, unambiguous information for a deterministic inference chain to uniquely recover ground truth (or fall within a physically justified tolerance).
-- **Objective ground truth:** Ground truth must originate from independent objective measurements or complete raw records (physical sensors, official scores, unedited post-cut reveals, calibrated instruments, or authoritative clinical/scientific gold standards). Subjective visual estimates and LLM pseudo-labels are not accepted.
+- **Objective ground truth & media provenance:** Ground truth must originate from independent objective measurements or complete raw records (physical sensors, official scores, unedited post-cut reveals, calibrated instruments, or authoritative clinical/scientific gold standards). Subjective visual estimates and LLM pseudo-labels are not accepted. **Real-world captures and real scientific/instrument recordings are strongly preferred and encouraged**; controlled physical or psychophysical simulations (such as `phys-tempnoise-read-001`) are not banned outright, but are discussed and evaluated individually during review (include generation scripts and physical justification in `authoring/`).
 
 ### 3.2 Mandatory PR Section: Solvability Reason
 
@@ -89,7 +89,7 @@ Authors must state the closed inference chain in **3–4 sentences** in the PR d
 
 - **Media sanitization:** Remove subtitles, watermarks, instrument/counter readouts, post-cut answer reveals, EXIF/GPS metadata, and answer-bearing filenames.
 - **Zero-hint prompt & true label randomization:** Use synthetic placeholders in `instruction.md` examples—never real ground-truth values. Randomly shuffle multi-item label orders so no cyclic, alternating, or example-aligned pattern can score credit without inspecting media (confirm a blind prompt-only baseline scores `0`).
-- **Airgapped independence:** Tasks must not be solvable via web search for source videos or memorization of public landmarks, celebrities, or music catalogs.
+- **Airgapped independence & anti-memorization:** Evaluation runs strictly airgapped (`web_search = 0`). De-identified academic clips from public platforms (`YouTube` / `Bilibili`) are permitted, provided the task cannot be solved from **pretraining memorization** alone (e.g., viral video endings, iconic landmarks, celebrities, or well-known music catalogs) without genuine visual/audiovisual inference.
 
 ### 4.2 Low Random-Guess Baseline
 
@@ -98,8 +98,6 @@ Authors must state the closed inference chain in **3–4 sentences** in the PR d
 ### 4.3 Verifier Robustness
 
 - **Strict binary scoring `{0, 1}`:** Discrete, multi-item, bijection, and transcription tasks require exact all-items match (case/punctuation normalization may be explicitly declared for transcriptions, with exact word match). Continuous tasks use physically justified tolerances. Every rule in `tests/evaluate.py` must match `instruction.md` verbatim.
-- **Four mandatory edge-case checks:**
-  1. **Bijection completeness:** Verify submitted keys equal the exact expected key set and mapped values are strictly distinct (never ignore extra keys).
-  2. **Key uniqueness:** Reject duplicate JSON keys and key collisions after whitespace stripping so reward is never order-dependent.
-  3. **Inclusive boundary precision:** Never round metrics before threshold comparison or misclassify exact inclusive (`<=` / `>=`) boundary hits due to float drift.
-  4. **Crash-free malformed handling:** Missing files, empty files, invalid JSON, missing fields, wrong types, and `null`/`NaN`/`Inf` must exit `0` and write `reward = 0`.
+- **Robustness requirements:**
+  1. **Crash-free malformed & strict JSON handling (required; verified automatically by CI on new tasks):** Missing files, empty files, invalid JSON, missing fields, wrong root/field types, `null`, non-standard `NaN`/`Infinity`/`-Infinity` constants (`parse_constant`), and duplicate JSON object keys (`object_pairs_hook`) must exit `0` and write `reward = 0`. *(Frozen `v0.1` tasks are exempted from duplicate-key CI enforcement unless explicitly hardened.)*
+  2. **Additional edge-case hygiene (strongly recommended; advisory during pre-screen):** Exact bijection key-set checks, rejecting whitespace-colliding JSON keys, and avoiding pre-threshold `round()` or float drift on exact inclusive (`<=` / `>=`) boundaries.

@@ -13,6 +13,7 @@ and `sha256sum -c` verification.
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import re
 import sys
@@ -23,7 +24,7 @@ HF_DATASET_REPO = "vision-last-exam/vle-assets"
 TASK_ID_RE = re.compile(r"^[a-z]+-[a-z0-9-]+-\d{3}$")
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz", ".7z", ".rar")
-SUSPICIOUS_NAME_RE = re.compile(r"(^|[_-])(gt|ground[_-]?truth|answer|solution)([_.-]|$)", re.IGNORECASE)
+SUSPICIOUS_PATH_RE = re.compile(r"(^|[/_-])(gt|ground[_-]?truths?|answers?|solutions?)([/_.-]|$)", re.IGNORECASE)
 COPY_ASSETS_RE = re.compile(r"^\s*COPY\s+(?:\./)?assets(?:/\S*)?\s+/workspace(?:/\S*)?\s*$", re.IGNORECASE)
 
 BLOCK_BEGIN = "# BEGIN VLE-HF-ASSETS"
@@ -50,8 +51,8 @@ def collect_media_files(media_dir: Path) -> list[tuple[str, Path, int, str]]:
             continue
         if rel.lower().endswith(ARCHIVE_SUFFIXES):
             raise ValueError(f"compressed archive '{rel}' not allowed; stage unpacked media files")
-        if SUSPICIOUS_NAME_RE.search(p.name):
-            raise ValueError(f"suspicious filename '{rel}' contains answer/gt keyword")
+        if SUSPICIOUS_PATH_RE.search(rel):
+            raise ValueError(f"suspicious path '{rel}' contains answer/gt keyword")
         if any(ch in rel for ch in ("\n", "\r", "'", '"', "$", "`", "\\")):
             raise ValueError(f"unsupported shell/quote character in filename '{rel}'")
         entries.append((rel, p, p.stat().st_size, sha256_file(p)))
@@ -81,8 +82,9 @@ def render_dockerfile_snippet(
     for rel, _, _, _ in files:
         enc_rel = quote(rel, safe="/")
         cmds.append(f'curl -fsSL "{base_url}/{enc_rel}" -o "/workspace/{rel}"')
-    checksum_entries = "\\n".join(f"{digest}  /workspace/{rel}" for rel, _, _, digest in files)
-    cmds.append(f'printf "{checksum_entries}\\n" | sha256sum -c -')
+    # Pass each entry as an argument: inside the printf format, a % in a file name would be a directive.
+    checksum_entries = " ".join(f'"{digest}  /workspace/{rel}"' for rel, _, _, digest in files)
+    cmds.append(f"printf '%s\\n' {checksum_entries} | sha256sum -c -")
     lines.append("RUN " + " \\\n    && ".join(cmds))
     lines.append(BLOCK_END)
     return "\n".join(lines)
@@ -141,7 +143,8 @@ def upload_via_hf_pr(task_id: str, media_dir: Path, rel_paths: list[str]) -> tup
         repo_type="dataset",
         folder_path=str(media_dir),
         path_in_repo=f"tasks/{task_id}",
-        allow_patterns=rel_paths,
+        # allow_patterns are fnmatch globs, so "clip[1].mp4" would match nothing and be left out.
+        allow_patterns=[glob.escape(rel) for rel in rel_paths],
         commit_message=f"Add media assets for {task_id}",
         create_pr=True,
     )

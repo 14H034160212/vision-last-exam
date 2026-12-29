@@ -16,10 +16,10 @@ body:
     attributes:
       label: Category
       options:
-        - Verifier crash / bad-input handling (v0.1.x)
-        - Schema / boundary / metadata bug (v0.1.x)
-        - Prompt-grader mismatch or leaked example (v0.1.x)
-        - Solvability / calibration / redesign (v0.2)
+        - Verifier crash / bad-input handling (v0.2)
+        - Schema / boundary / metadata bug (v0.2)
+        - Prompt-grader mismatch or leaked example (v0.2)
+        - Solvability / calibration / redesign (design-todo → v0.2)
     validations:
       required: true
   - type: textarea

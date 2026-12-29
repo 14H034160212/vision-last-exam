@@ -33,22 +33,22 @@ except Exception:  # pragma: no cover - optional helper fallback
     prompt_audit = None
 
 PLACEHOLDER_SOURCE_TOKENS = {
-    "synthetic",
-    "generated",
-    "simulated",
-    "ai-generated",
-    "rendered",
     "placeholder",
     "none",
     "n/a",
     "na",
     "tbd",
     "todo",
+    "unknown",
 }
 
 TASK_ID_RE = re.compile(r"^([a-z]+)-[a-z0-9-]+-\d{3}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 RES_RE = re.compile(r"^(\d+)x(\d+)$")
+# A pinned package is its own word (ffmpeg=7:5.1). Stop at the next shell command, and skip options such as -o Key=3.
+APT_PIN_RE = re.compile(
+    r"""\bapt(?:-get)?\s+install\b[^\n;&|]*?\s["']?[a-z0-9][a-z0-9+.-]*(?::[a-z0-9]+)?=[0-9]""", re.IGNORECASE
+)
 
 DOMAIN_BY_PREFIX = {
     "phys": "D01 Physical Sciences",
@@ -115,18 +115,23 @@ ALLOWED_TOP_FILES = {"task.toml", "instruction.md", "NOTICE"}
 # Harbor 1.4 + Terminal-Bench-Science standard directories (authoring/ holds provenance & evidence)
 ALLOWED_TOP_DIRS = {"environment", "solution", "tests", "authoring"}
 ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz", ".7z", ".rar")
-VIDEO_SUFFIXES = {".mp4", ".mov", ".mkv", ".webm", ".avi"}
-AUDIO_SUFFIXES = {".wav", ".flac", ".mp3", ".ogg", ".m4a"}
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp"}
+VIDEO_SUFFIXES = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+AUDIO_SUFFIXES = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".aac"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp", ".bmp"}
 
 MAX_NEW_TASK_GIT_ASSET_BYTES = 30 * 1024 * 1024  # 30 MiB cap for Git-committed assets
 HF_ORG_PREFIX = "huggingface.co/datasets/vision-last-exam/"
 
+# XMP packets always carry these schema URIs. Drop only the URIs, so a real link in the same packet is still found.
+XMP_SCHEMA_RE = re.compile(
+    r"""xmlns(?::[\w.-]+)?\s*=\s*(?:"[^"]*"|'[^']*')|https?://(?:ns\.adobe\.com|www\.w3\.org|purl\.org/dc)/[^\s"'<>]*""",
+    re.IGNORECASE,
+)
 LEAK_PATTERNS = re.compile(
     r"(https?://|youtube\.com|youtu\.be|bilibili\.com|zenodo\.org|\bBV1[0-9A-Za-z]{9}\b)",
     re.IGNORECASE,
 )
-SUSPICIOUS_ASSET_NAME_RE = re.compile(r"(^|[_-])(gt|ground[_-]?truth|answer|solution)([_.-]|$)", re.IGNORECASE)
+SUSPICIOUS_ASSET_PATH_RE = re.compile(r"(^|[/_-])(gt|ground[_-]?truths?|answers?|solutions?)([/_.-]|$)", re.IGNORECASE)
 
 
 def git_lines(args: list[str]) -> list[str]:
@@ -264,8 +269,8 @@ def scan_image_file(
     for tk, tv in extracted_tags.items():
         if "gps" in tk.lower() and tv:
             errors.append(f"{rel}: GPS metadata present in {tk}")
-        m = LEAK_PATTERNS.search(tv)
-        if m and "ns.adobe.com" not in tv and "www.w3.org" not in tv and "purl.org" not in tv:
+        m = LEAK_PATTERNS.search(XMP_SCHEMA_RE.sub(" ", tv))
+        if m:
             errors.append(f"{rel}: potential provenance URL/ID leak in image metadata {tk} ({m.group(0)!r})")
         if source_id and len(source_id) >= 6 and source_id.lower() not in {"synthetic", "original"}:
             if source_id in tv:
@@ -342,8 +347,9 @@ def check_media_and_size(
         )
 
     for af in asset_files:
-        if SUSPICIOUS_ASSET_NAME_RE.search(af.name):
-            msg = f"{af.relative_to(task_dir)}: filename contains answer/gt keyword; confirm no ground-truth leak"
+        # The solver sees the whole path under /workspace, so check folder names too.
+        if SUSPICIOUS_ASSET_PATH_RE.search(af.relative_to(assets_dir).as_posix()):
+            msg = f"{af.relative_to(task_dir)}: path contains answer/gt keyword; confirm no ground-truth leak"
             if is_frozen_v01:
                 warnings.append(msg)
             else:
@@ -479,6 +485,27 @@ def check_near_static_video(
         )
 
 
+def check_offline_imports(path: Path, rel: str, errors: list[str]) -> None:
+    """Reject network and LLM modules imported by a grader file."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path))
+    except SyntaxError as exc:
+        errors.append(f"{rel} Python syntax error: {exc}")
+        return
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            modules = [node.module]
+        else:
+            continue
+        for module in modules:
+            if module.split(".")[0] in FORBIDDEN_EVAL_IMPORTS:
+                errors.append(
+                    f"{rel} imports forbidden network/API module '{module}' (grader must be 100% offline deterministic)"
+                )
+
+
 def check_code_and_scripts(task_dir: Path, is_frozen_v01: bool, errors: list[str]) -> bool:
     """Validate Dockerfile, solve.sh, test.sh, and evaluate.py. Returns dockerfile_fetches_hf."""
     dockerfile_fetches_hf = False
@@ -496,11 +523,13 @@ def check_code_and_scripts(task_dir: Path, is_frozen_v01: bool, errors: list[str
         )
         dockerfile_fetches_hf = bool(hf_url_re.search(active_df)) and ("sha256sum" in active_df)
 
-        if re.search(r"^\s*FROM\s+--platform=", df_text, re.IGNORECASE | re.MULTILINE):
+        # Join continued lines so a package list spread over several lines is read as one command.
+        joined_df = re.sub(r"\\[ \t]*\n", " ", active_df)
+        if re.search(r"^\s*FROM\s+--platform=", joined_df, re.IGNORECASE | re.MULTILINE):
             errors.append(
                 "environment/Dockerfile pins 'FROM --platform=...'; keep multi-arch portable for x86_64 and arm64"
             )
-        if re.search(r"apt(-get)?\s+install\b[^\n]*\b[a-z0-9_+.-]+=[0-9]", df_text, re.IGNORECASE):
+        if APT_PIN_RE.search(joined_df):
             errors.append(
                 "environment/Dockerfile pins apt package version (pkg=version), which breaks when Debian repos rotate"
             )
@@ -532,27 +561,11 @@ def check_code_and_scripts(task_dir: Path, is_frozen_v01: bool, errors: list[str
 
     eval_py = task_dir / "tests" / "evaluate.py"
     if eval_py.is_file():
-        ev_text = eval_py.read_text(encoding="utf-8", errors="replace")
-        if "reward.json" in ev_text:
+        if "reward.json" in eval_py.read_text(encoding="utf-8", errors="replace"):
             errors.append("tests/evaluate.py must not write reward.json (Harbor overrides reward.txt if present)")
-        try:
-            tree = ast.parse(ev_text, filename=str(eval_py))
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Import):
-                    for alias in node.names:
-                        root_mod = alias.name.split(".")[0]
-                        if root_mod in FORBIDDEN_EVAL_IMPORTS:
-                            errors.append(
-                                f"tests/evaluate.py imports forbidden network/API module '{alias.name}' (grader must be 100% offline deterministic)"
-                            )
-                elif isinstance(node, ast.ImportFrom) and node.module:
-                    root_mod = node.module.split(".")[0]
-                    if root_mod in FORBIDDEN_EVAL_IMPORTS:
-                        errors.append(
-                            f"tests/evaluate.py imports forbidden network/API module '{node.module}' (grader must be 100% offline deterministic)"
-                        )
-        except SyntaxError as exc:
-            errors.append(f"tests/evaluate.py Python syntax error: {exc}")
+    # evaluate.py can import any module next to it, so hold helpers to the same offline rule.
+    for grader in sorted((task_dir / "tests").rglob("*.py")):
+        check_offline_imports(grader, grader.relative_to(task_dir).as_posix(), errors)
 
     return dockerfile_fetches_hf
 
@@ -804,7 +817,7 @@ def validate_task(
             prov_val = str(meta.get(prov_key, "")).strip().lower()
             if prov_val in PLACEHOLDER_SOURCE_TOKENS:
                 errors.append(
-                    f"[metadata].{prov_key}={meta.get(prov_key)!r} cannot be synthetic or placeholder for new VLE tasks; cite verifiable real-world provenance"
+                    f"[metadata].{prov_key}={meta.get(prov_key)!r} cannot be a placeholder for new VLE tasks; cite verifiable media or simulation provenance"
                 )
 
     lic_low = str(meta.get("source_license", "")).strip().lower()
@@ -935,9 +948,11 @@ def validate_pr_diff(
     allow_repo_changes: bool,
 ) -> tuple[list[str], list[Path]]:
     errors: list[str] = []
-    diff_lines = git_lines(["diff", "--name-status", f"{pr_base}...HEAD"])
+    # By default Git prints non-ASCII paths as quoted octal, which would not start with tasks/.
+    diff_lines = git_lines(["-c", "core.quotePath=false", "diff", "--name-status", f"{pr_base}...HEAD"])
 
     touched_tasks: set[str] = set()
+    added_tasks: set[str] = set()
     frozen_subpaths: dict[str, list[str]] = {}
     outside_task_files: list[str] = []
 
@@ -948,19 +963,25 @@ def validate_pr_diff(
             if len(segs) >= 3 and segs[0] == "tasks":
                 tid = segs[1]
                 touched_tasks.add(tid)
+                # A task is new when this diff creates its task.toml. Tasks already merged
+                # into the base (for example v0.2) are not in the v0.1 registry either.
+                if p == parts[-1] and segs[2:] == ["task.toml"] and parts[0][:1] in {"A", "R", "C"}:
+                    added_tasks.add(tid)
                 if tid in frozen_tasks:
                     frozen_subpaths.setdefault(tid, []).append("/".join(segs[2:]))
             else:
                 outside_task_files.append(p)
 
     touched_frozen = sorted(tid for tid in touched_tasks if tid in frozen_tasks)
-    touched_new = sorted(tid for tid in touched_tasks if tid not in frozen_tasks)
+    touched_new = sorted(tid for tid in added_tasks if tid not in frozen_tasks)
+    touched_merged = sorted(touched_tasks - set(touched_frozen) - set(touched_new))
+    touched_existing = sorted([*touched_frozen, *touched_merged])
 
     # Scope rules for new tasks are derived strictly from the diff and cannot
     # be bypassed by stale 'task-fix' or 'infra' labels.
-    if touched_frozen and touched_new:
+    if touched_existing and touched_new:
         errors.append(
-            f"PR mixes new task(s) ({', '.join(touched_new)}) with frozen v0.1 task(s) ({', '.join(touched_frozen)}). "
+            f"PR mixes new task(s) ({', '.join(touched_new)}) with existing task(s) ({', '.join(touched_existing)}). "
             "Submit new tasks (1 PR = 1 Task) and existing-task fixes in separate PRs."
         )
 
@@ -974,7 +995,7 @@ def validate_pr_diff(
             f"New task PR must only modify files under tasks/<task-id>/ (unexpected changes: {', '.join(outside_task_files[:5])})"
         )
 
-    if touched_frozen and outside_task_files and not allow_repo_changes:
+    if touched_existing and outside_task_files and not allow_repo_changes:
         errors.append(
             f"Task PR must only modify files under tasks/ (unexpected changes: {', '.join(outside_task_files[:5])})"
         )

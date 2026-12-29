@@ -1,0 +1,50 @@
+name: sync-contributors
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-contributors
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Check README Open-Source Contributors
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (sparse, READMEs + script only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            README.md
+            README_zh.md
+            .github/scripts/sync_contributors.py
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Open-Source Contributors diff (read-only)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 .github/scripts/sync_contributors.py
+          if git diff --quiet -- README.md README_zh.md; then
+            echo "No contributor changes."
+            echo "### Open-Source Contributors" >> "$GITHUB_STEP_SUMMARY"
+            echo "Up to date — no changes needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "### Open-Source Contributors Diff" >> "$GITHUB_STEP_SUMMARY"
+          echo "Run \`python3 .github/scripts/sync_contributors.py\` locally on \`main\` to apply:" >> "$GITHUB_STEP_SUMMARY"
+          echo '```diff' >> "$GITHUB_STEP_SUMMARY"
+          git diff -- README.md README_zh.md | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
