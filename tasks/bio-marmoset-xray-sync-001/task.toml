@@ -7,7 +7,7 @@ artifacts = [
 [task]
 name = "vle/bio-marmoset-xray-sync-001"
 version = "0.1.0"
-description = "Match 12 X-ray stills of a moving marmoset arm to the clip and instant (within 0.04 s) in single-view ordinary high-speed video, using calibration recordings of the same setup"
+description = "Match 12 X-ray stills of a moving marmoset arm to the clip and instant (within 8 frames, 0.04 s of real time) in single-view ordinary high-speed video, using calibration recordings of the same setup"
 keywords = ["vle", "superhuman-vision", "video", "x-ray", "cross-modal", "temporal-alignment", "animal-motion", "bio"]
 
 [metadata]
@@ -23,7 +23,7 @@ audio_removed = true
 video_resolution = "960x720"
 video_fps = 50
 video_duration_sec = 61
-reward_rule = "binary pass/fail {0, 1}: 1 iff all 12 stills have the correct clip and a frame within +-8 video frames (0.04 s) of ground truth"
+reward_rule = "binary pass/fail {0, 1}: 1 iff all 12 stills have the correct clip and a frame within +-8 video frames of ground truth (0.04 s of real time at the 200 fps recording rate; 0.16 s of playback at 50 fps)"
 
 [agent]
 timeout_sec = 7200

@@ -10,7 +10,7 @@ A marmoset reaches for food while an ordinary camera and an X-ray camera record 
 - `cal_N_video.mp4`, `cal_N_xray.mp4`: the ordinary video and the full X-ray movie.
 - `sync.json`: the clock relation, `xray_frame = offset + rate * video_frame`.
 
-All videos were recorded at about 200 frames per second and play back at 50. Use frame numbers, not seconds. Frame numbers start at 0.
+All videos were recorded at about 200 frames per second and are stored for playback at 50, so they appear four times slower than real time. Use frame numbers, not seconds. Frame numbers start at 0.
 
 For every still, find the clip it belongs to and the video frame recorded at the same instant.
 
@@ -33,4 +33,4 @@ Write `/workspace/answer.json` with exactly these twelve keys (the values below 
 }
 ```
 
-`frame` is a number. The answer passes only if all twelve clips are correct and every frame is within 8 video frames (0.04 s) of the true instant.
+`frame` is a number. The answer passes only if all twelve clips are correct and every frame is within 8 video frames of the true instant. Eight frames are 0.04 s of real time, or 0.16 s of playback.
